@@ -1,0 +1,127 @@
+<template>
+  <header 
+    class="fixed top-0 left-0 w-full z-50 transition-all duration-500 ease-in-out font-sans"
+    :class="[isScrolled ? 'bg-black py-4 shadow-2xl' : 'bg-transparent py-8']"
+  >
+    <div class="container mx-auto px-6 flex justify-between items-center">
+      <!-- Logo -->
+      <NuxtLink to="/" class="group flex items-center">
+        <div class="relative w-16 h-16 transition-all duration-500">
+          <img src="/logo.jpeg" alt="Logo" class="w-full h-full object-contain transition-transform duration-500 group-hover:scale-105" />
+        </div>
+      </NuxtLink>
+
+      <!-- Navigation Desktop -->
+      <nav class="hidden md:flex items-center gap-10">
+        <NuxtLink 
+          v-for="link in navLinks" 
+          :key="link.path" 
+          :to="link.path"
+          class="text-[9px] font-black uppercase tracking-[0.4em] text-white hover:text-brown-500 transition-colors relative py-2 overflow-hidden group"
+        >
+          {{ link.name }}
+          <span class="absolute bottom-0 left-0 w-full h-[1px] bg-brown-500 translate-x-[-105%] group-hover:translate-x-0 transition-transform duration-300"></span>
+        </NuxtLink>
+      </nav>
+
+      <!-- Actions -->
+      <div class="flex items-center gap-6">
+        <NuxtLink 
+          to="/reservation" 
+          class="hidden sm:block border border-white/20 text-white hover:bg-brown-500 hover:border-brown-500 px-6 py-2.5 text-[8px] font-black uppercase tracking-[0.3em] transition-all duration-300"
+        >
+          Réserver
+        </NuxtLink>
+        <button class="md:hidden text-white hover:text-brown-500 transition-colors" @click="isMenuOpen = !isMenuOpen">
+          <span class="text-[10px] font-black uppercase tracking-widest">{{ isMenuOpen ? 'Fermer' : 'Menu' }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Menu -->
+    <Transition name="fade">
+      <div v-if="isMenuOpen" class="fixed inset-0 bg-black/98 z-40 md:hidden flex flex-col items-center justify-center p-10 mt-20">
+        <div class="flex flex-col gap-8 text-center">
+          <NuxtLink 
+            v-for="link in navLinks" 
+            :key="link.path" 
+            :to="link.path"
+            @click="isMenuOpen = false"
+            class="text-3xl font-black text-white uppercase tracking-tighter hover:text-brown-500 transition-colors italic"
+          >
+            {{ link.name }}
+          </NuxtLink>
+          <NuxtLink 
+            to="/reservation" 
+            @click="isMenuOpen = false"
+            class="mt-6 inline-block text-brown-500 text-xs font-black uppercase tracking-[0.4em] border-b border-brown-900 pb-2"
+          >
+            Réserver mon Soin ➜
+          </NuxtLink>
+        </div>
+      </div>
+    </Transition>
+  </header>
+</template>
+
+<script setup>
+import { ref, onMounted, onUnmounted } from 'vue'
+
+const isScrolled = ref(false)
+const isMenuOpen = ref(false)
+
+const navLinks = [
+  { name: 'Accueil', path: '/' },
+  { name: 'Services', path: '/services' },
+  { name: 'À Propos', path: '/a-propos' },
+  { name: 'Contact', path: '/contact' }
+]
+
+const handleScroll = () => {
+  isScrolled.value = window.scrollY > 50
+}
+
+onMounted(() => {
+  window.addEventListener('scroll', handleScroll)
+  handleScroll()
+})
+
+onUnmounted(() => {
+  window.removeEventListener('scroll', handleScroll)
+})
+</script>
+
+<style scoped>
+.fade-enter-active, .fade-leave-active {
+  transition: opacity 0.5s ease;
+}
+.fade-enter-from, .fade-leave-to {
+  opacity: 0;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-fade-in-up {
+  animation: fadeInUp 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes zoomIn {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.05);
+  }
+}
+.animate-zoom-in {
+  animation: zoomIn 10s ease-in-out infinite alternate;
+}
+</style>
