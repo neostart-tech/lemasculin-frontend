@@ -8,7 +8,7 @@
     <div class="container mx-auto px-6 lg:px-12 relative z-10">
       <div class="text-center mb-16">
         <span class="text-brown-500 text-[10px] uppercase tracking-[0.4em] font-black block mb-4">Prix & Services</span>
-        <h2 class="text-4xl md:text-5xl font-black text-white uppercase tracking-tighter font-title uppercase">Nos Tarifs</h2>
+        <h2 class="text-4xl md:text-5xl font-light text-white uppercase tracking-tighter font-title uppercase">Nos Tarifs</h2>
       </div>
       
       <div class="grid lg:grid-cols-2 gap-x-20 gap-y-12 max-w-6xl mx-auto">

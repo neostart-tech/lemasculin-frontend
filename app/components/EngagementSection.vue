@@ -4,7 +4,7 @@
       <!-- Section Header -->
       <div class="text-center mb-20" data-aos="fade-up">
         <span class="text-brown-600 text-[10px] uppercase tracking-[0.4em] font-black block mb-4">Notre Engagement</span>
-        <h2 class="text-4xl md:text-6xl font-black text-gray-900 uppercase tracking-tighter">L'Excellence au Quotidien</h2>
+        <h2 class="text-4xl md:text-6xl font-light text-gray-900 uppercase tracking-tighter">L'Excellence au Quotidien</h2>
       </div>
 
       <!-- Engagement Grid -->

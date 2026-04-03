@@ -8,7 +8,7 @@
     <div class="container mx-auto px-6 lg:px-12 relative z-10">
       <div class="text-center mb-16">
         <span class="text-brown-500 text-[10px] uppercase tracking-[0.4em] font-black block mb-4">Témoignages</span>
-        <h2 class="text-4xl md:text-5xl font-black text-white uppercase tracking-tighter">Ils nous font confiance </h2>
+        <h2 class="text-4xl md:text-5xl font-light text-white uppercase tracking-tighter">Ils nous font confiance </h2>
       </div>
       
       <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">

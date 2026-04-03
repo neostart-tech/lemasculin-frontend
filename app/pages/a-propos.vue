@@ -1,204 +1,163 @@
 <template>
-  <div class="relative min-h-screen bg-[#FDFDFD] font-montserrat text-gray-900 overflow-x-hidden">
+  <div class="page-wrapper bg-[#faf8f5] min-h-screen flex flex-col font-montserrat text-[#1a1208] overflow-x-hidden selection:bg-[#c6a47e] selection:text-white">
     
-    <!-- Hero / Breadcrumb Integration -->
-    <Breadcrumb title="Notre Maison" pageName="À Propos" />
+    <Breadcrumb title="Notre Identité" pageName="À Propos" />
 
-    <div class="relative z-10 pt-24 pb-48">
+    <main class="relative z-10 w-full max-w-[1200px] mx-auto px-6 lg:px-12 pb-32 pt-16">
+      
+      <!-- HERO HEADER -->
+      <section class="text-center mb-32" data-aos="fade-up">
+        <p class="text-[9px] uppercase tracking-[0.4em] text-[#9a6642] mb-6 font-bold">La Maison Le Masculin</p>
+        <h1 class="font-serif text-5xl md:text-7xl font-light italic text-[#1a1208] leading-tight tracking-tight">
+          L'Élégance <br> Intemporelle
+        </h1>
+        <div class="w-px h-24 bg-[#e8ddd4] mx-auto mt-12"></div>
+      </section>
 
-      <!-- SECTION 1: THE MODERN BARBER (Two-column Intro) -->
-      <section class="max-w-7xl mx-auto px-6 lg:px-12 mb-40">
-        <div class="grid lg:grid-cols-2 gap-20 items-center">
-          <div class="relative" data-aos="fade-right">
-            <div class="aspect-[4/5] overflow-hidden shadow-2xl rounded-sm border-[12px] border-white">
-              <img src="/barberShop_img.jpg" class="w-full h-full object-cover grayscale opacity-90 hover:grayscale-0 hover:scale-105 transition-all duration-1000" />
-            </div>
-            <!-- Floating Experience Badge -->
-            <div class="absolute -bottom-10 -right-10 bg-gray-900 text-white p-10 shadow-3xl text-center hidden md:block">
-              <span class="block text-4xl font-bold text-[#c6a47e] mb-1">09</span>
-              <span class="block text-[8px] font-black tracking-[0.4em] uppercase">Années d'Excellence</span>
-            </div>
+      <!-- HISTOIRE & ESSENCE -->
+      <section class="grid lg:grid-cols-2 gap-16 lg:gap-24 items-center mb-32">
+        <div class="relative" data-aos="fade-right">
+          <div class="aspect-[3/4] relative overflow-hidden bg-[#e8ddd4] p-2">
+            <img src="/barberShop_img.jpg" class="w-full h-full object-cover filter grayscale hover:grayscale-0 transition-all duration-[1.5s]" alt="L'Essence du Barbier" />
           </div>
+          <!-- Vintage Badge -->
+          <div class="absolute -bottom-6 -right-6 bg-white p-8 border border-[#e8ddd4] shadow-xl text-center hidden md:block">
+            <span class="font-serif text-5xl text-[#6b4226] italic block leading-none">2015</span>
+            <span class="text-[8px] font-bold uppercase tracking-[0.3em] text-[#9a6642] mt-2 block">Fondation</span>
+          </div>
+        </div>
+
+        <div data-aos="fade-left" class="flex flex-col justify-center">
+          <h2 class="font-serif text-4xl italic text-[#1a1208] mb-8">Un Savoir-Faire d'Exception</h2>
+          <p class="text-[13px] leading-relaxed text-[#1a1208]/70 mb-6 font-medium text-justify">
+            Fondée sur la conviction que l'homme moderne mérite un lieu de raffinement absolu, <strong class="text-[#1a1208]">Le Masculin</strong> a redessiné les contours du toilettage masculin à Lomé. Plus qu'un simple barbershop, nous sommes un studio de prestige où l'artisanat rencontre l'avant-garde.
+          </p>
+          <p class="text-[13px] leading-relaxed text-[#1a1208]/70 font-medium text-justify">
+            Chaque coupe, chaque rasage est exécuté avec une précision chirurgicale, transformant un simple rendez-vous en une véritable expérience sensorielle et esthétique. Notre dévouement à l'excellence se reflète dans l'atmosphère apaisante et unique de notre salon.
+          </p>
+        </div>
+      </section>
+
+      <!-- MISSION & VISION BENTO GRID -->
+      <section class="mb-32">
+        <div class="grid md:grid-cols-2 gap-6">
           
-          <div data-aos="fade-left">
-            <div class="flex items-center gap-4 mb-8">
-               <div class="w-12 h-px bg-[#c6a47e]"></div>
-               <span class="text-[#c6a47e] text-[10px] font-black uppercase tracking-[0.4em]">Depuis 2015</span>
+          <!-- MISSION -->
+          <div class="bg-white border border-[#e8ddd4] p-12 lg:p-16 relative overflow-hidden group hover:border-[#9a6642] transition-colors duration-500" data-aos="fade-up">
+            <div class="absolute top-0 right-0 w-32 h-32 bg-[#faf8f5] rounded-bl-full -z-10 group-hover:scale-110 transition-transform duration-700"></div>
+            <div class="w-12 h-12 rounded-full border border-[#9a6642]/30 flex items-center justify-center mb-8">
+              <span class="text-[#9a6642] text-sm">✦</span>
             </div>
-            <h2 class="text-3xl md:text-4xl font-black text-gray-900 uppercase tracking-tighter mb-10 leading-tight">
-              L'Art de cultiver <br/> l'essence <span class="text-[#c6a47e]">Masculine</span>.
-            </h2>
-            <p class="text-gray-500 text-base leading-relaxed mb-10 font-medium">
-              Nous croyons que chaque homme porte en lui une distinction unique. Notre mission est de la révéler à travers l'excellence du geste traditionnel et une attention dévouée aux moindres détails. 
+            <h3 class="font-serif text-3xl italic text-[#1a1208] mb-4">Notre Mission</h3>
+            <p class="text-[13px] leading-relaxed text-[#1a1208]/70 font-medium">
+              Révéler et sublimer la distinction unique de chaque homme. Nous nous engageons à offrir une perfection technique irréprochable combinée à un service sur-mesure, pour faire de chaque visite un moment exclusif de détente et de renouveau professionnel.
             </p>
-            <div class="grid grid-cols-2 gap-8 pt-10 border-t border-gray-100">
-               <div>
-                 <span class="text-2xl font-black text-gray-900 block mb-2 tracking-tighter font-title uppercase italic">Signature</span>
-                 <p class="text-xs text-gray-400 font-bold tracking-[0.1em] uppercase">Grooming Couture</p>
-               </div>
-               <div>
-                 <span class="text-2xl font-black text-gray-900 block mb-2 tracking-tighter font-title uppercase italic">LomÉ</span>
-                 <p class="text-xs text-gray-400 font-bold tracking-[0.1em] uppercase">Studio de Prestige</p>
-               </div>
-            </div>
           </div>
+
+          <!-- VISION -->
+          <div class="bg-[#1a1208] text-white p-12 lg:p-16 relative overflow-hidden group" data-aos="fade-up" data-aos-delay="100">
+            <div class="absolute bottom-0 right-0 w-48 h-48 bg-white/5 rounded-tl-[100px] -z-10 group-hover:bg-white/10 transition-colors duration-700"></div>
+            <div class="w-12 h-12 rounded-full border border-white/20 flex items-center justify-center mb-8 bg-white/5">
+              <span class="text-white text-sm">✧</span>
+            </div>
+            <h3 class="font-serif text-3xl italic text-white mb-4">Notre Vision</h3>
+            <p class="text-[13px] leading-relaxed text-white/70 font-medium">
+              Devenir l'institution incontournable pour l'élégance masculine. Nous aspirons à élever les standards de l'art du grooming, en créant une communauté d'hommes qui apprécient le luxe discret, le respect de la tradition et le goût de la modernité.
+            </p>
+          </div>
+
         </div>
       </section>
 
-      <!-- SECTION 2: OUR VALUES (Icon Grid) -->
-      <section class="bg-white py-32 mb-40 border-y border-gray-50">
-        <div class="max-w-7xl mx-auto px-6 lg:px-12">
-          <div class="text-center mb-24" data-aos="fade-up">
-            <h2 class="text-2xl md:text-3xl font-black text-gray-900 uppercase tracking-[0.2em] mb-4">Nos Valeurs</h2>
-            <div class="w-12 h-1 bg-[#c6a47e] mx-auto"></div>
-          </div>
+      <!-- NOS VALEURS -->
+      <section class="mb-32 border-t border-[#e8ddd4] pt-24 relative">
+        <div class="text-center mb-20" data-aos="fade-up">
+          <p class="text-[9px] uppercase tracking-[0.4em] text-[#9a6642] mb-4 font-bold">L'ADN Le Masculin</p>
+          <h2 class="font-serif text-4xl italic text-[#1a1208]">Nos Valeurs Fondamentales</h2>
+        </div>
+
+        <div class="grid md:grid-cols-3 gap-12 lg:gap-16">
           
-          <div class="grid md:grid-cols-3 gap-16">
-            <div v-for="(value, idx) in values" :key="idx" class="text-center group" data-aos="fade-up" :data-aos-delay="idx * 100">
-              <div class="w-16 h-16 rounded-full border border-gray-100 flex items-center justify-center mx-auto mb-8 group-hover:border-[#c6a47e] group-hover:bg-[#c6a47e]/5 transition-all duration-500">
-                <div class="w-2 h-2 bg-[#c6a47e]"></div>
-              </div>
-              <h3 class="text-sm font-black text-gray-900 uppercase tracking-[0.2em] mb-6">{{ value.title }}</h3>
-              <p class="text-gray-400 text-sm leading-relaxed max-w-xs mx-auto font-medium">
-                {{ value.desc }}
-              </p>
-            </div>
+          <div class="text-center group" data-aos="fade-up" data-aos-delay="0">
+            <div class="font-serif text-6xl italic text-[#e8ddd4] group-hover:text-[#6b4226] transition-colors duration-500 mb-6 font-light">01</div>
+            <h4 class="text-[11px] font-bold uppercase tracking-widest text-[#1a1208] mb-4">Excellence Artisane</h4>
+            <div class="w-8 h-px bg-[#9a6642] mx-auto mb-6"></div>
+            <p class="text-[12.5px] leading-relaxed text-[#1a1208]/60 font-medium max-w-xs mx-auto">
+              La recherche constante de la perfection globale. Chaque geste, de la coupe au rasage de précision, est exécuté avec une extrême maîtrise.
+            </p>
           </div>
-        </div>
-      </section>
 
-      <!-- SECTION 3: THE RITUAL (Process Steps) -->
-      <section class="max-w-7xl mx-auto px-6 lg:px-12 mb-40">
-        <div class="grid lg:grid-cols-12 gap-16 items-start">
-          <div class="lg:col-span-4" data-aos="fade-right">
-             <h2 class="text-3xl font-black text-gray-900 uppercase tracking-tighter mb-8 leading-tight">Le Ritual <br/> <span class="text-[#c6a47e]">Le Masculin</span>.</h2>
-             <p class="text-gray-500 text-sm leading-relaxed mb-10">Un protocole méticuleux qui garantit une expérience sensorielle et esthétique irréepprochable.</p>
-             <NuxtLink to="/reservation" class="text-[10px] font-black uppercase tracking-[0.4em] text-[#c6a47e] border-b border-[#c6a47e] pb-2 hover:text-gray-900 transition-colors">Réserver une Séance</NuxtLink>
+          <div class="text-center group" data-aos="fade-up" data-aos-delay="100">
+            <div class="font-serif text-6xl italic text-[#e8ddd4] group-hover:text-[#6b4226] transition-colors duration-500 mb-6 font-light">02</div>
+            <h4 class="text-[11px] font-bold uppercase tracking-widest text-[#1a1208] mb-4">Héritage & Tradition</h4>
+            <div class="w-8 h-px bg-[#9a6642] mx-auto mb-6"></div>
+            <p class="text-[12.5px] leading-relaxed text-[#1a1208]/60 font-medium max-w-xs mx-auto">
+              Le respect profond des vieux rituels du barbier, pérennisés aujourd'hui à travers notre célèbre préparation relaxante à la serviette chaude.
+            </p>
           </div>
-          
-          <div class="lg:col-span-8 flex flex-col gap-12">
-            <div v-for="(step, idx) in steps" :key="idx" class="flex gap-12 group" data-aos="fade-left" :data-aos-delay="idx * 100">
-               <div class="text-4xl font-black text-gray-100 group-hover:text-[#c6a47e] transition-colors duration-500 font-title italic">{{ step.id }}</div>
-               <div class="pt-2 border-b border-gray-50 pb-8 flex-1">
-                  <h3 class="text-sm font-black text-gray-900 uppercase tracking-widest mb-4 transition-colors group-hover:text-[#c6a47e] font-title italic uppercase">{{ step.title }}</h3>
-                  <p class="text-gray-400 text-xs leading-loose max-w-lg font-bold tracking-widest uppercase">
-                    {{ step.desc }}
-                  </p>
-               </div>
-            </div>
+
+          <div class="text-center group" data-aos="fade-up" data-aos-delay="200">
+            <div class="font-serif text-6xl italic text-[#e8ddd4] group-hover:text-[#6b4226] transition-colors duration-500 mb-6 font-light">03</div>
+            <h4 class="text-[11px] font-bold uppercase tracking-widest text-[#1a1208] mb-4">Discrétion & Luxe</h4>
+            <div class="w-8 h-px bg-[#9a6642] mx-auto mb-6"></div>
+            <p class="text-[12.5px] leading-relaxed text-[#1a1208]/60 font-medium max-w-xs mx-auto">
+              Un cadre confidentiel et sophistiqué où votre seul confort prévaut. Le studio vous offre une véritable parenthèse d'apaisement total.
+            </p>
           </div>
+
         </div>
       </section>
 
-      <!-- SECTION 4: PERFORMANCE BAR (Stats) -->
-      <section class="bg-gray-900 py-24 text-white overflow-hidden mb-40">
-        <div class="max-w-7xl mx-auto px-6 lg:px-12">
-          <div class="grid grid-cols-2 md:grid-cols-4 gap-12 text-center">
-             <div v-for="(stat, idx) in stats" :key="idx" data-aos="fade-up" :data-aos-delay="idx * 100">
-               <span class="block text-4xl font-black text-[#c6a47e] mb-2 tracking-tighter uppercase font-title italic">{{ stat.value }}</span>
-               <span class="text-[8px] font-black tracking-[0.4em] uppercase text-gray-400">{{ stat.label }}</span>
-             </div>
-          </div>
-        </div>
+      <!-- CTA -->
+      <section class="max-w-3xl mx-auto text-center border-t border-[#e8ddd4] pt-24" data-aos="zoom-in">
+        <h2 class="font-serif text-3xl md:text-5xl italic text-[#1a1208] mb-8">Rejoignez l'Élite.</h2>
+        <p class="text-[13px] text-[#1a1208]/70 mb-10 font-medium">L'expérience Le Masculin vous attend. Réservez votre siège et laissez nos Maîtres Barbiers prendre soin de vous.</p>
+        <NuxtLink to="/reservation" class="inline-flex items-center justify-center border border-[#6b4226] text-[#6b4226] hover:bg-[#6b4226] hover:text-white transition-colors duration-300 px-10 py-5 text-[10px] font-bold uppercase tracking-widest">
+          Prendre un Rendez-vous
+        </NuxtLink>
       </section>
 
-      <!-- SECTION 5: ATMOSPHERIC GALLERY (Masonry) -->
-      <section class="max-w-7xl mx-auto px-6 lg:px-12 mb-40">
-        <div class="text-center mb-16" data-aos="fade-up">
-           <h2 class="text-2xl font-black text-gray-900 uppercase tracking-tighter mb-4">L'AtmosphÈre du Studio</h2>
-           <div class="w-12 h-[1px] bg-gray-200 mx-auto"></div>
-        </div>
-        
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 p-4 bg-white shadow-sm border border-gray-100">
-           <div v-for="i in 4" :key="i" class="aspect-square relative overflow-hidden group" data-aos="zoom-in" :data-aos-delay="i * 100">
-             <img src="/barberShop_img.jpg" class="w-full h-full object-cover transition-all duration-1000 group-hover:scale-110 grayscale group-hover:grayscale-0" />
-             <div class="absolute inset-0 bg-[#c6a47e]/10 opacity-0 group-hover:opacity-100 transition-opacity"></div>
-           </div>
-        </div>
-      </section>
-
-      <!-- FINAL LUXURY CTA -->
-      <section class="max-w-4xl mx-auto px-6 text-center" data-aos="zoom-in">
-        <div class="bg-white p-16 md:p-32 border border-gray-100 shadow-2xl relative overflow-hidden">
-           <div class="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-[#c6a47e] to-transparent"></div>
-           
-           <h2 class="text-3xl font-black text-gray-900 uppercase tracking-tighter mb-4 leading-none">PrÊt pour une expÉrience Unique ?</h2>
-           <p class="text-gray-400 text-xs font-black tracking-[0.2em] uppercase mb-16 italic">RÉservation de Prestige au Coeur de LomÉ</p>
-           
-           <NuxtLink to="/reservation" class="px-12 py-5 bg-gray-900 text-white text-[10px] font-black tracking-[0.4em] uppercase hover:bg-[#c6a47e] transition-all duration-500 shadow-xl inline-block active:scale-95 transform">
-              Prendre Rendez-vous
-           </NuxtLink>
-        </div>
-      </section>
-
-    </div>
+    </main>
   </div>
 </template>
 
 <script setup>
-import { onMounted } from "vue";
-import AOS from "aos";
-import "aos/dist/aos.css";
-import Breadcrumb from "@/components/layout/Breadcrumb.vue";
-
-const values = [
-  { title: "Excellence", desc: "La recherche constante de la perfection dans chaque geste et chaque finition." },
-  { title: "Tradition", desc: "Le respect des rituels ancestraux du barbier, transmis de génération en génération." },
-  { title: "Art moderne", desc: "L'adaptation des styles classiques aux tendances contemporaines les plus pointues." }
-];
-
-const steps = [
-  { id: '01', title: 'Consultation Signature', desc: 'Une analyse personnalisée de votre morphologie et de la nature de vos cheveux pour définir votre style idéal.' },
-  { id: '02', title: 'Le Rituel de Coupe', desc: 'Une exécution méticuleuse alliant ciseaux, tondeuse et rasoir traditionnel pour une précision absolue.' },
-  { id: '03', title: 'Soin & Finition', desc: 'Application de produits premium et massage du cuir chevelu pour un bien-être total.' }
-];
-
-const stats = [
-  { value: "09+", label: "Années" },
-  { value: "12+", label: "Artisans" },
-  { value: "10k+", label: "Coupes" },
-  { value: "100%", label: "Passion" }
-];
+import { onMounted } from 'vue'
+import AOS from 'aos'
+import 'aos/dist/aos.css'
+import Breadcrumb from '@/components/layout/Breadcrumb.vue'
 
 onMounted(() => {
   if (process.client) {
     AOS.init({
       duration: 1000,
       once: true,
-      easing: "ease-out-cubic",
+      easing: 'ease-out-cubic',
       offset: 50
-    });
+    })
   }
-});
+})
 
 useHead({
-  title: "À Propos | Le Masculin",
+  title: 'Notre Identité | Le Masculin',
   meta: [
-    { name: "description", content: "Découvrez l'âme du prestige chez Le Masculin. Notre histoire, nos valeurs et notre vision du grooming d'exception." }
+    { name: 'description', content: "Découvrez notre histoire, nos valeurs et la mission qui nous pousse à redéfinir l'art du grooming pour les hommes d'exception." }
   ]
-});
+})
 </script>
 
 <style scoped>
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,600&family=Montserrat:wght@300;400;500;600;700&display=swap');
+
+.font-serif {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+}
 .font-montserrat {
   font-family: 'Montserrat', sans-serif;
 }
-
-.font-title {
+.font-sans {
   font-family: 'Montserrat', sans-serif;
-}
-
-/* Custom Scrollbar for premium feel */
-::-webkit-scrollbar {
-  width: 5px;
-}
-::-webkit-scrollbar-track {
-  background: #f1f1f1;
-}
-::-webkit-scrollbar-thumb {
-  background: #c6a47e;
-  border-radius: 10px;
 }
 </style>
 
-
+

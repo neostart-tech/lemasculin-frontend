@@ -17,7 +17,7 @@
         <!-- Text Side -->
         <div class="text-left" data-aos="fade-left">
           <span class="text-brown-500 text-[10px] uppercase tracking-[0.4em] font-black block mb-4">Notre Histoire</span>
-          <h2 class="text-4xl md:text-6xl font-black text-white mb-8 uppercase tracking-tighter leading-none">
+          <h2 class="text-4xl md:text-6xl font-light text-white mb-8 uppercase tracking-tighter leading-none">
             L'ART DU SOIN
           </h2>
           

@@ -7,7 +7,7 @@
       <!-- Logo -->
       <NuxtLink to="/" class="group flex items-center">
         <div class="relative w-16 h-16 transition-all duration-500">
-          <img src="/logo.jpeg" alt="Logo" class="w-full h-full object-contain transition-transform duration-500 group-hover:scale-105" />
+          <img src="/logo.png" alt="Logo" class="w-full h-full object-contain transition-transform duration-500 group-hover:scale-105" />
         </div>
       </NuxtLink>
 
@@ -17,10 +17,13 @@
           v-for="link in navLinks" 
           :key="link.path" 
           :to="link.path"
-          class="text-[9px] font-black uppercase tracking-[0.4em] text-white hover:text-brown-500 transition-colors relative py-2 overflow-hidden group"
+          class="text-[11px] font-normal uppercase tracking-[0.4em] text-white hover:text-brown-500 transition-colors relative py-2 overflow-hidden group"
         >
           {{ link.name }}
-          <span class="absolute bottom-0 left-0 w-full h-[1px] bg-brown-500 translate-x-[-105%] group-hover:translate-x-0 transition-transform duration-300"></span>
+          <span 
+            class="absolute bottom-0 left-0 w-full h-[1px] transition-transform duration-300"
+            :class="$route.path === link.path ? 'bg-white translate-x-0' : 'bg-brown-500 translate-x-[-105%] group-hover:translate-x-0'"
+          ></span>
         </NuxtLink>
       </nav>
 
@@ -28,7 +31,7 @@
       <div class="flex items-center gap-6">
         <NuxtLink 
           to="/reservation" 
-          class="hidden sm:block border border-white/20 text-white hover:bg-brown-500 hover:border-brown-500 px-6 py-2.5 text-[8px] font-black uppercase tracking-[0.3em] transition-all duration-300"
+          class="hidden sm:block border border-white/20 text-white hover:bg-brown-500 hover:border-brown-500 px-6 py-2.5 text-[11px] font-normal uppercase tracking-[0.3em] transition-all duration-300"
         >
           Réserver
         </NuxtLink>
@@ -47,9 +50,13 @@
             :key="link.path" 
             :to="link.path"
             @click="isMenuOpen = false"
-            class="text-3xl font-black text-white uppercase tracking-tighter hover:text-brown-500 transition-colors italic"
+            class="text-3xl font-normal text-white uppercase tracking-tighter hover:text-brown-500 transition-colors italic relative overflow-hidden group py-2"
           >
             {{ link.name }}
+            <span 
+              class="absolute bottom-0 left-0 w-full h-[2px] transition-transform duration-300"
+              :class="$route.path === link.path ? 'bg-white translate-x-0' : 'bg-brown-500 translate-x-[-105%] group-hover:translate-x-0'"
+            ></span>
           </NuxtLink>
           <NuxtLink 
             to="/reservation" 

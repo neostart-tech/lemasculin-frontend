@@ -10,7 +10,7 @@
           <!-- Contact Info -->
           <div data-aos="fade-right">
             <span class="text-brown-500 text-[10px] uppercase tracking-[0.4em] font-black block mb-4">Contact</span>
-            <h2 class="text-4xl md:text-5xl font-black text-gray-900 uppercase tracking-tighter mb-8 font-title">Passez au salon</h2>
+            <h2 class="text-4xl md:text-5xl font-light text-gray-900 uppercase tracking-tighter mb-8">Passez au salon</h2>
             
             <p class="text-gray-600 text-sm leading-relaxed mb-12 max-w-md">
               Une question ? Envie de prendre rendez-vous ? N'hésitez pas à nous contacter ou à passer directement au salon pour découvrir notre univers.
@@ -51,7 +51,7 @@
           
           <!-- Contact Form -->
           <div class="bg-gray-50 p-8 md:p-12 border border-gray-100" data-aos="fade-left">
-            <h3 class="text-2xl font-black text-gray-900 uppercase tracking-tighter mb-8 font-title">Écrivez-nous</h3>
+            <h3 class="text-2xl font-normal text-gray-900 uppercase tracking-tighter mb-8"> Écrivez-nous </h3>
             <form class="space-y-6">
               <div class="grid grid-cols-2 gap-6">
                 <div>

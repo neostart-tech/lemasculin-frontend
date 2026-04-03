@@ -10,7 +10,7 @@
         Savoir-Faire & Excellence
       </span>
       <h2 
-        class="text-4xl md:text-6xl font-black text-gray-900 uppercase tracking-tighter mb-6 font-title"
+        class="text-4xl md:text-6xl font-light text-gray-900 uppercase tracking-tighter mb-6 font-title"
         data-aos="fade-up"
       >
         Nos Services
