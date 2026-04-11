@@ -2,7 +2,7 @@
   <div class="relative h-[40vh] md:h-[50vh] flex items-center justify-center overflow-hidden font-sans">
     <!-- Background Image with Parallax effect (simulated with scroll) -->
     <div class="absolute inset-0 z-0">
-      <img src="/barbershop_image.jpg" alt="Background" class="w-full h-full object-cover scale-110" />
+      <img src="/breadcrumb-image.jpg" alt="Background" class="w-full h-full object-cover scale-110" />
       <!-- Dark overlay for readability -->
       <div class="absolute inset-0 bg-black/60 backdrop-blur-[2px]"></div>
     </div>

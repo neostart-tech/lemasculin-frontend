@@ -30,6 +30,15 @@
       <!-- Actions -->
       <div class="flex items-center gap-6">
         <NuxtLink 
+          to="/panier" 
+          class="hidden sm:flex items-center gap-2 text-white hover:text-brown-500 transition-colors relative"
+        >
+          <span class="text-[11px] font-normal uppercase tracking-[0.3em]">Panier</span>
+          <span v-if="cartCount > 0" class="absolute -top-2 -right-2 bg-brown-500 text-white text-[10px] font-bold rounded-full w-5 h-5 flex items-center justify-center">
+            {{ cartCount }}
+          </span>
+        </NuxtLink>
+        <NuxtLink 
           to="/reservation" 
           class="hidden sm:block border border-white/20 text-white hover:bg-brown-500 hover:border-brown-500 px-6 py-2.5 text-[11px] font-normal uppercase tracking-[0.3em] transition-all duration-300"
         >
@@ -72,14 +81,19 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted, computed } from 'vue'
+import { useCart } from '~/composables/useCart'
 
 const isScrolled = ref(false)
 const isMenuOpen = ref(false)
+const { cart } = useCart()
+
+const cartCount = computed(() => cart.value.reduce((total, item) => total + item.quantity, 0))
 
 const navLinks = [
   { name: 'Accueil', path: '/' },
   { name: 'Services', path: '/services' },
+  { name: 'Boutique', path: '/boutique' },
   { name: 'À Propos', path: '/a-propos' },
   { name: 'Contact', path: '/contact' }
 ]
