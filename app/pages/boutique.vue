@@ -4,12 +4,9 @@
     <Breadcrumb title="La Boutique" pageName="Boutique" />
     <main class="relative z-10 w-full max-w-[1400px] mx-auto px-6 lg:px-12 pb-32 pt-16">
       <div class="flex flex-col lg:flex-row gap-12">
-       
-        <!-- SIDEBAR FILTERS -->
+
         <aside class="w-full lg:w-64 flex-shrink-0" data-aos="fade-right">
           <div class="sticky top-28 lg:h-[calc(100vh-160px)] overflow-y-auto pr-4 custom-scrollbar space-y-12">
-           
-            <!-- Research -->
             <div>
               <h3 class="text-[11px] font-bold uppercase tracking-widest text-[#1a1208] mb-6">Recherche</h3>
               <div class="relative">
@@ -21,7 +18,6 @@
                 />
               </div>
             </div>
-            <!-- Categories -->
             <div>
               <h3 class="text-[11px] font-bold uppercase tracking-widest text-[#1a1208] mb-6">Catégories</h3>
               <ul class="space-y-4">
@@ -40,7 +36,7 @@
                 </li>
               </ul>
             </div>
-            <!-- Sorting -->
+
             <div>
               <h3 class="text-[11px] font-bold uppercase tracking-widest text-[#1a1208] mb-6">Trier par</h3>
               <div class="relative">
@@ -60,17 +56,40 @@
                 </div>
               </div>
             </div>
-            <!-- Decorative Element -->
-            <div class="pt-8 hidden lg:block">
-              <div class="w-px h-24 bg-[#e8ddd4] mx-auto"></div>
-              <p class="text-[9px] uppercase tracking-[0.4em] text-[#9a6642] mt-8 text-center font-bold">Le Masculin</p>
-            </div>
+
+            <div class="pt-6 hidden lg:block">
+              <h3 class="text-[11px] font-bold uppercase tracking-widest text-[#1a1208] mb-6 border-t border-[#e8ddd4] pt-8">À Découvrir</h3>
+              <div class="relative w-full aspect-[4/5] overflow-hidden bg-[#e8ddd4] group">
+                <div 
+                  v-for="(prod, index) in latestProducts" 
+                  :key="prod.id"
+                  class="absolute inset-0 transition-opacity duration-1000"
+                  :class="index === currentSlide ? 'opacity-100 z-10' : 'opacity-0 z-0'"
+                >
+                  <img :src="prod.image" :alt="prod.name" class="w-full h-full object-cover grayscale transition-all duration-[2s] group-hover:grayscale-0 group-hover:scale-105" />
+                  <div class="absolute inset-0 bg-gradient-to-t from-[#1a1208]/90 via-[#1a1208]/20 to-transparent"></div>
+                  <div class="absolute bottom-4 left-4 right-4 text-white">
+                    <p class="text-[8px] uppercase tracking-[0.2em] text-[#9a6642] mb-1 font-bold">{{ prod.categoryName }}</p>
+                    <p class="font-serif text-sm italic line-clamp-1 group-hover:text-[#9a6642] transition-colors">{{ prod.name }}</p>
+                  </div>
+                </div>
+
+                <div class="absolute top-4 right-4 flex flex-col gap-1.5 z-20">
+                  <button 
+                    v-for="(_, index) in latestProducts" 
+                    :key="'dot-'+index"
+                    @click="currentSlide = index"
+                    class="w-1.5 h-1.5 rounded-full transition-all duration-300"
+                    :class="index === currentSlide ? 'bg-white scale-125' : 'bg-white/40 hover:bg-white/70'"
+                  ></button>
+                </div>
+              </div>
+            </div>           
           </div>
         </aside>
 
-        <!-- PRODUCTS GRID -->
         <div class="flex-1">
-          <!-- Grid Header -->
+
           <div class="flex justify-between items-end mb-12" data-aos="fade-up">
             <div>
               <p class="text-[9px] uppercase tracking-[0.4em] text-[#9a6642] mb-4 font-bold">Sélection Premium</p>
@@ -80,12 +99,12 @@
               {{ filteredProducts.length }} Articles trouvés
             </p>
           </div>
-          <!-- Empty State -->
+
           <div v-if="filteredProducts.length === 0" class="py-20 text-center" data-aos="fade-up">
             <p class="text-[#1a1208]/50 italic font-serif text-2xl mb-8">Aucun produit ne correspond à votre recherche.</p>
             <button @click="resetFilters" class="text-[10px] font-bold uppercase tracking-widest text-[#6b4226] border-b border-[#6b4226] pb-1">Réinitialiser les filtres</button>
           </div>
-          <!-- Grid -->
+
           <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-8 gap-y-16">
             <div
               v-for="(product, index) in filteredProducts"
@@ -94,7 +113,6 @@
               data-aos="fade-up"
               :data-aos-delay="index * 50"
             >
-              <!-- Product Image -->
               <div class="relative aspect-[4/5] overflow-hidden bg-[#e8ddd4] mb-6">
                 <img
                   :src="product.image"
@@ -105,7 +123,6 @@
                   {{ product.price.toLocaleString() }} FCFA
                 </div>
                
-                <!-- Quick Add Overlay -->
                 <div class="absolute inset-0 bg-[#1a1208]/40 opacity-0 group-hover:opacity-100 transition-opacity duration-500 flex items-center justify-center pointer-events-none group-hover:pointer-events-auto">
                    <button
                     @click="quickAddToCart(product)"
@@ -115,7 +132,6 @@
                   </button>
                 </div>
               </div>
-              <!-- Product Info -->
               <div class="text-center px-4">
                 <p class="text-[9px] uppercase tracking-[0.2em] text-[#9a6642] mb-2 font-bold">{{ product.categoryName }}</p>
                 <h3 class="font-serif text-xl italic text-[#1a1208] mb-3 group-hover:text-[#6b4226] transition-colors">
@@ -124,7 +140,7 @@
                 <p class="text-[11px] leading-relaxed text-[#1a1208]/60 font-medium mb-6 line-clamp-2 px-4">
                   {{ product.description }}
                 </p>
-                <!-- Action Area -->
+
                 <div class="flex items-center justify-center gap-6 pt-2">
                   <div class="flex items-center border border-[#e8ddd4] bg-white">
                     <button
@@ -157,7 +173,7 @@
           </div>
         </div>
       </div>
-      <!-- BOTTOM CTA/NAVIGATION -->
+
       <section class="mt-32 pt-24 border-t border-[#e8ddd4] text-center" data-aos="fade-up">
         <h2 class="font-serif text-3xl italic text-[#1a1208] mb-12">Poursuivre l'Expérience</h2>
         <div class="flex flex-wrap justify-center gap-6">
@@ -179,7 +195,7 @@
   </div>
 </template>
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useCart } from '~/composables/useCart'
 import AOS from 'aos'
 import 'aos/dist/aos.css'
@@ -258,14 +274,19 @@ const products = [
     date: '2024-03-12'
   }
 ]
-// Filtering and Sorting Logic
+const latestProducts = computed(() => {
+  return [...products].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 3)
+})
+const currentSlide = ref(0)
+let slideInterval = null
+
 const filteredProducts = computed(() => {
   let result = [...products]
-  // Filter by category
+  // Filtre par catégori
   if (activeCategory.value !== 'all') {
     result = result.filter(p => p.category === activeCategory.value)
   }
-  // Filter by search
+
   if (searchQuery.value) {
     const query = searchQuery.value.toLowerCase()
     result = result.filter(p =>
@@ -273,7 +294,7 @@ const filteredProducts = computed(() => {
       p.description.toLowerCase().includes(query)
     )
   }
-  // Sort
+
   if (sortBy.value === 'price-asc') {
     result.sort((a, b) => a.price - b.price)
   } else if (sortBy.value === 'price-desc') {
@@ -327,8 +348,17 @@ onMounted(() => {
       once: true,
       easing: 'ease-out-cubic'
     })
+    
+    slideInterval = setInterval(() => {
+      currentSlide.value = (currentSlide.value + 1) % latestProducts.value.length
+    }, 4000)
   }
 })
+
+onUnmounted(() => {
+  if (slideInterval) clearInterval(slideInterval)
+})
+
 useHead({
   title: 'La Boutique | Le Masculin',
   meta: [
@@ -344,7 +374,7 @@ useHead({
 .font-montserrat {
   font-family: 'Montserrat', sans-serif;
 }
-/* Custom Scrollbar for Sidebar */
+
 .custom-scrollbar::-webkit-scrollbar {
   width: 3px;
 }
