@@ -7,11 +7,12 @@
     <div class="px-8 py-10 border-b border-[#e8ddd4] dark:border-[#9a6642]/20 bg-white dark:bg-[#1a1410] relative transition-colors duration-500">
       <div class="absolute top-0 right-0 w-16 h-16 bg-[#e8ddd4]/20 dark:bg-[#9a6642]/10 rounded-bl-full pointer-events-none transition-colors duration-500"></div>
       <NuxtLink to="/admin" class="flex items-center gap-5 group">
-        <div class="w-12 h-12 bg-[#1a1208] dark:bg-[#faf8f5] flex items-center justify-center transition-transform group-hover:scale-105">
-          <span class="text-white dark:text-[#1a1208] font-serif italic font-bold text-xl transition-colors duration-500">L</span>
+        <div class="w-12 h-12 bg-[#1a1208] dark:bg-[#faf8f5] flex items-center justify-center transition-transform group-hover:scale-105 overflow-hidden">
+          <img v-if="parametreStore.settings?.logo" :src="getFileUrl(parametreStore.settings.logo)" alt="Logo" class="w-full h-full object-cover" />
+          <span v-else class="text-white dark:text-[#1a1208] font-serif italic font-bold text-xl transition-colors duration-500">L</span>
         </div>
         <div>
-          <h1 class="text-[#1a1208] dark:text-[#faf8f5] font-serif font-bold text-xl italic leading-none transition-colors duration-500">Le Masculin</h1>
+          <h1 class="text-[#1a1208] dark:text-[#faf8f5] font-serif font-bold text-xl italic leading-none transition-colors duration-500">{{ parametreStore.settings?.siteName || 'Le Masculin' }}</h1>
           <p class="text-[9px] text-[#9a6642] font-bold uppercase tracking-[0.2em] mt-1.5">Administration</p>
         </div>
       </NuxtLink>
@@ -75,9 +76,13 @@
             <span class="text-[11px] font-medium tracking-wide">Produits</span>
             <span v-if="isActive('/admin/produits')" class="text-[9px]">✦</span>
           </NuxtLink>
-          <NuxtLink to="/admin/categories" class="group flex items-center justify-between py-2 transition-all" :class="isActive('/admin/categories') ? 'text-[#9a6642]' : 'text-[#1a1208]/60 dark:text-[#faf8f5]/60 hover:text-[#1a1208] dark:hover:text-[#faf8f5]'">
+          <NuxtLink to="/admin/produits/categories" class="group flex items-center justify-between py-2 transition-all" :class="isActive('/admin/produits/categories') ? 'text-[#9a6642]' : 'text-[#1a1208]/60 dark:text-[#faf8f5]/60 hover:text-[#1a1208] dark:hover:text-[#faf8f5]'">
             <span class="text-[11px] font-medium tracking-wide">Catégories Produits</span>
-            <span v-if="isActive('/admin/categories')" class="text-[9px]">✦</span>
+            <span v-if="isActive('/admin/produits/categories')" class="text-[9px]">✦</span>
+          </NuxtLink>
+          <NuxtLink to="/admin/produits/mouvements" class="group flex items-center justify-between py-2 transition-all" :class="isActive('/admin/produits/mouvements') ? 'text-[#9a6642]' : 'text-[#1a1208]/60 dark:text-[#faf8f5]/60 hover:text-[#1a1208] dark:hover:text-[#faf8f5]'">
+            <span class="text-[11px] font-medium tracking-wide">Mouvements (Stock)</span>
+            <span v-if="isActive('/admin/produits/mouvements')" class="text-[9px]">✦</span>
           </NuxtLink>
 
         </div>
@@ -99,6 +104,14 @@
             <span class="text-[11px] font-medium tracking-wide">Agenda</span>
             <span v-if="isActive('/admin/reservations')" class="text-[9px]">✦</span>
           </NuxtLink>
+          <NuxtLink to="/admin/equipe" class="group flex items-center justify-between py-2 transition-all" :class="isActive('/admin/equipe') ? 'text-[#9a6642]' : 'text-[#1a1208]/60 dark:text-[#faf8f5]/60 hover:text-[#1a1208] dark:hover:text-[#faf8f5]'">
+            <span class="text-[11px] font-medium tracking-wide">Équipe & Barbiers</span>
+            <span v-if="isActive('/admin/equipe')" class="text-[9px]">✦</span>
+          </NuxtLink>
+          <NuxtLink to="/admin/service-categories" class="group flex items-center justify-between py-2 transition-all" :class="isActive('/admin/service-categories') ? 'text-[#9a6642]' : 'text-[#1a1208]/60 dark:text-[#faf8f5]/60 hover:text-[#1a1208] dark:hover:text-[#faf8f5]'">
+            <span class="text-[11px] font-medium tracking-wide">Catégories Prestations</span>
+            <span v-if="isActive('/admin/service-categories')" class="text-[9px]">✦</span>
+          </NuxtLink>
           <NuxtLink to="/admin/services" class="group flex items-center justify-between py-2 transition-all" :class="isActive('/admin/services') ? 'text-[#9a6642]' : 'text-[#1a1208]/60 dark:text-[#faf8f5]/60 hover:text-[#1a1208] dark:hover:text-[#faf8f5]'">
             <span class="text-[11px] font-medium tracking-wide">Liste des Prestations</span>
             <span v-if="isActive('/admin/services')" class="text-[9px]">✦</span>
@@ -119,7 +132,22 @@
           <Icon name="lucide:chevron-down" class="w-3 h-3 text-[#1a1208]/40 dark:text-[#faf8f5]/40 transition-transform duration-300" :class="{ 'rotate-180': openMenus.contenu }" />
         </button>
         <div v-show="openMenus.contenu" class="pl-12 pr-4 space-y-1 mt-1 mb-4">
-
+          <NuxtLink to="/admin/bannieres" class="group flex items-center justify-between py-2 transition-all" :class="isActive('/admin/bannieres') ? 'text-[#9a6642]' : 'text-[#1a1208]/60 dark:text-[#faf8f5]/60 hover:text-[#1a1208] dark:hover:text-[#faf8f5]'">
+            <span class="text-[11px] font-medium tracking-wide">Bannières (Hero)</span>
+            <span v-if="isActive('/admin/bannieres')" class="text-[9px]">✦</span>
+          </NuxtLink>
+          <NuxtLink to="/admin/vitrine-services" class="group flex items-center justify-between py-2 transition-all" :class="isActive('/admin/vitrine-services') ? 'text-[#9a6642]' : 'text-[#1a1208]/60 dark:text-[#faf8f5]/60 hover:text-[#1a1208] dark:hover:text-[#faf8f5]'">
+            <span class="text-[11px] font-medium tracking-wide">Vitrine Accueil</span>
+            <span v-if="isActive('/admin/vitrine-services')" class="text-[9px]">✦</span>
+          </NuxtLink>
+          <NuxtLink to="/admin/temoignages" class="group flex items-center justify-between py-2 transition-all" :class="isActive('/admin/temoignages') ? 'text-[#9a6642]' : 'text-[#1a1208]/60 dark:text-[#faf8f5]/60 hover:text-[#1a1208] dark:hover:text-[#faf8f5]'">
+            <span class="text-[11px] font-medium tracking-wide">Témoignages</span>
+            <span v-if="isActive('/admin/temoignages')" class="text-[9px]">✦</span>
+          </NuxtLink>
+          <NuxtLink to="/admin/blog" class="group flex items-center justify-between py-2 transition-all" :class="isActive('/admin/blog') ? 'text-[#9a6642]' : 'text-[#1a1208]/60 dark:text-[#faf8f5]/60 hover:text-[#1a1208] dark:hover:text-[#faf8f5]'">
+            <span class="text-[11px] font-medium tracking-wide">Articles de Blog</span>
+            <span v-if="isActive('/admin/blog')" class="text-[9px]">✦</span>
+          </NuxtLink>
         </div>
       </div>
 
@@ -163,6 +191,8 @@
 <script setup>
 import { computed, reactive, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
+import { useParametreStore } from '~/stores/parametre'
+import { getFileUrl } from '~~/config'
 
 defineProps({
   isOpen: {
@@ -174,6 +204,7 @@ defineProps({
 defineEmits(['close'])
 
 const route = useRoute()
+const parametreStore = useParametreStore()
 
 // L'état des accordéons
 const openMenus = reactive({
@@ -190,16 +221,18 @@ const toggleMenu = (menu) => {
 
 // Fonction pour ouvrir automatiquement le bon menu en fonction de l'URL actuelle
 onMounted(() => {
+  parametreStore.fetchSettings()
+  
   if (route.path.includes('/commandes') || route.path.includes('/factures') || route.path.includes('/clients')) {
     openMenus.ventes = true
   }
   if (route.path.includes('/produits') || route.path.includes('/categories') || route.path.includes('/stocks')) {
     openMenus.catalogue = true
   }
-  if (route.path.includes('/reservations') || route.path.includes('/services') || route.path.includes('/staff')) {
+  if (route.path.includes('/reservations') || route.path.includes('/equipe') || route.path.includes('/services') || route.path.includes('/staff')) {
     openMenus.salon = true
   }
-  if (route.path.includes('/blog') || route.path.includes('/temoignages') || route.path.includes('/pages') || route.path.includes('/bannieres')) {
+  if (route.path.includes('/blog') || route.path.includes('/temoignages') || route.path.includes('/pages') || route.path.includes('/bannieres') || route.path.includes('/vitrine-services')) {
     openMenus.contenu = true
   }
   if (route.path.includes('/utilisateurs') || route.path.includes('/parametres')) {

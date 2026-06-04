@@ -13,7 +13,7 @@
         {{ title }}
       </h1>
       
-      <nav class="flex items-center justify-center gap-4 text-[10px] md:text-[12px] font-medium uppercase tracking-[0.4em] text-white/70">
+      <nav class="flex items-center justify-center gap-4 text-[10px] md:text-[12px] font-medium uppercase tracking-[0.4em] text-white/70 pl-[0.4em]">
         <NuxtLink to="/" class="hover:text-brown-400 transition-colors">Accueil</NuxtLink>
         <span class="text-brown-500">/</span>
         <span class="text-white">{{ pageName }}</span>

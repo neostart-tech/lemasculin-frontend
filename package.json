@@ -11,14 +11,30 @@
     "typecheck": "nuxt typecheck"
   },
   "dependencies": {
+    "@bhplugin/vue3-datatable": "^3.0.0",
+    "@fullcalendar/core": "^6.1.20",
+    "@fullcalendar/daygrid": "^6.1.20",
+    "@fullcalendar/interaction": "^6.1.20",
+    "@fullcalendar/timegrid": "^6.1.20",
+    "@fullcalendar/vue3": "^6.1.20",
     "@iconify-json/lucide": "^1.2.90",
     "@iconify-json/simple-icons": "^1.2.70",
     "@nuxt/ui": "^4.4.0",
+    "@pinia/nuxt": "^0.11.3",
+    "@primevue/nuxt-module": "^4.2.5",
+    "@primevue/themes": "^4.2.5",
+    "@vueup/vue-quill": "^1.5.3",
     "aos": "^2.3.4",
-    "axios": "^1.15.1",
+    "apexcharts": "^5.13.0",
+    "axios": "^1.16.1",
+    "html2pdf.js": "^0.14.0",
     "nuxt": "^4.3.1",
     "nuxt-qrcode": "^0.4.8",
-    "tailwindcss": "^4.1.18"
+    "primevue": "^4.2.5",
+    "sweetalert2": "^11.26.25",
+    "tailwindcss": "^4.1.18",
+    "toastr": "^2.1.4",
+    "vue3-apexcharts": "^1.11.1"
   },
   "devDependencies": {
     "@nuxt/eslint": "^1.15.1",

@@ -13,12 +13,12 @@
     ></div>
 
     <!-- Main Content -->
-    <div class="flex-1 flex flex-col transition-all duration-500 md:ml-72">
+    <div class="flex-1 flex flex-col min-w-0 transition-all duration-500 md:ml-72">
       <!-- Topbar -->
       <Topbar @toggle-sidebar="isSidebarOpen = !isSidebarOpen" />
       
       <!-- Content -->
-      <main class="flex-1 overflow-y-auto px-4 py-8 md:px-8 md:py-10">
+      <main class="flex-1 overflow-y-auto overflow-x-hidden px-4 py-8 md:px-8 md:py-10">
         <slot />
       </main>
 

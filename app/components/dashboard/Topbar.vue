@@ -72,7 +72,7 @@
                 <p class="text-[15px] font-serif italic text-[#6b4226] dark:text-[#9a6642] mt-2">admin@lemasculin.com</p>
               </div>
               <div class="py-3">
-                <NuxtLink to="/admin" class="group flex items-center justify-between px-6 py-3 hover:bg-[#faf8f5] dark:hover:bg-[#0a0a0a] transition-colors cursor-pointer">
+                <NuxtLink to="/admin/profil" class="group flex items-center justify-between px-6 py-3 hover:bg-[#faf8f5] dark:hover:bg-[#0a0a0a] transition-colors cursor-pointer">
                   <div class="flex items-center gap-4 text-[#1a1208] dark:text-[#faf8f5]">
                     <Icon name="lucide:user" class="w-4 h-4 text-[#9a6642]" />
                     <span class="text-[11px] uppercase tracking-widest font-bold">Mon Profil</span>

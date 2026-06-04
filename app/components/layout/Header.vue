@@ -3,21 +3,21 @@
     class="fixed top-0 left-0 w-full z-50 transition-all duration-500 ease-in-out font-sans"
     :class="[isScrolled ? 'bg-black py-4 shadow-2xl' : 'bg-transparent py-8']"
   >
-    <div class="container mx-auto px-6 flex justify-between items-center">
+    <div class="w-full max-w-[1400px] mx-auto px-4 lg:px-8 flex justify-between items-center gap-4 lg:gap-8">
       <!-- Logo -->
-      <NuxtLink to="/" class="group flex items-center">
-        <div class="relative w-16 h-16 transition-all duration-500">
+      <NuxtLink to="/" class="group flex items-center shrink-0">
+        <div class="relative w-20 lg:w-24 h-20 lg:h-24 transition-all duration-500">
           <img src="/logo.png" alt="Logo" class="w-full h-full object-contain transition-transform duration-500 group-hover:scale-105" />
         </div>
       </NuxtLink>
 
       <!-- Navigation Desktop -->
-      <nav class="hidden md:flex items-center gap-10">
+      <nav class="hidden lg:flex items-center gap-10 xl:gap-14">
         <NuxtLink 
           v-for="link in navLinks" 
           :key="link.path" 
           :to="link.path"
-          class="text-[11px] font-normal uppercase tracking-[0.4em] text-white hover:text-brown-500 transition-colors relative py-2 overflow-hidden group"
+          class="text-[10px] xl:text-[11px] font-normal uppercase tracking-[0.2em] xl:tracking-[0.3em] text-white hover:text-brown-500 transition-colors relative py-2 overflow-hidden group whitespace-nowrap"
         >
           {{ link.name }}
           <span 
@@ -28,23 +28,23 @@
       </nav>
 
       <!-- Actions -->
-      <div class="flex items-center gap-6">
+      <div class="flex items-center gap-4 xl:gap-6 shrink-0">
         <NuxtLink 
           to="/panier" 
-          class="hidden sm:flex items-center gap-2 text-white hover:text-brown-500 transition-colors relative"
+          class="hidden sm:flex items-center gap-2 text-white hover:text-brown-500 transition-colors relative whitespace-nowrap"
         >
-          <span class="text-[11px] font-normal uppercase tracking-[0.3em]">Panier</span>
-          <span v-if="cartCount > 0" class="absolute -top-2 -right-2 bg-brown-500 text-white text-[10px] font-bold rounded-full w-5 h-5 flex items-center justify-center">
+          <span class="text-[10px] xl:text-[11px] font-normal uppercase tracking-[0.2em] xl:tracking-[0.3em]">Panier</span>
+          <span v-if="cartCount > 0" class="absolute -top-2 -right-3 bg-brown-500 text-white text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
             {{ cartCount }}
           </span>
         </NuxtLink>
         <NuxtLink 
           to="/reservation" 
-          class="hidden sm:block border border-white/20 text-white hover:bg-brown-500 hover:border-brown-500 px-6 py-2.5 text-[11px] font-normal uppercase tracking-[0.3em] transition-all duration-300"
+          class="hidden sm:block border border-white/20 text-white hover:bg-brown-500 hover:border-brown-500 px-5 xl:px-6 py-2 xl:py-2.5 text-[10px] xl:text-[11px] font-normal uppercase tracking-[0.2em] xl:tracking-[0.3em] transition-all duration-300 whitespace-nowrap"
         >
           Réserver
         </NuxtLink>
-        <button class="md:hidden text-white hover:text-brown-500 transition-colors" @click="isMenuOpen = !isMenuOpen">
+        <button class="lg:hidden text-white hover:text-brown-500 transition-colors" @click="isMenuOpen = !isMenuOpen">
           <span class="text-[10px] font-black uppercase tracking-widest">{{ isMenuOpen ? 'Fermer' : 'Menu' }}</span>
         </button>
       </div>
@@ -94,8 +94,10 @@ const navLinks = [
   { name: 'Accueil', path: '/' },
   { name: 'Services', path: '/services' },
   { name: 'Boutique', path: '/boutique' },
+  { name: 'Journal', path: '/blog' },
   { name: 'À Propos', path: '/a-propos' },
-  { name: 'Contact', path: '/contact' }
+  { name: 'Contact', path: '/contact' },
+  { name: 'Mon Espace', path: '/mon-compte' }
 ]
 
 const handleScroll = () => {

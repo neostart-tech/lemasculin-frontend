@@ -1,147 +1,107 @@
 <template>
-  <div class="space-y-6">
+  <div class="space-y-8 font-montserrat">
     <!-- Header -->
-    <div class="flex items-center justify-between">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
       <div>
-        <h1 class="text-3xl font-bold text-teal-600">Catégories</h1>
-        <p class="text-gray-600">Organisez vos produits</p>
+        <h1 class="text-4xl font-serif font-bold text-[#1a1208] dark:text-[#faf8f5] mb-2 italic transition-colors">Catégories Clients</h1>
+        <p class="text-[#1a1208]/60 dark:text-[#faf8f5]/60 text-sm transition-colors">Gérez les statuts et avantages de vos clients.</p>
       </div>
-      <button 
-        @click="showAddModal = true"
-        class="flex items-center gap-2 bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-lg transition-colors"
-      >
-        <Icon name="lucide:plus" class="w-5 h-5" />
-        Ajouter
+      <button class="bg-[#1a1208] dark:bg-[#faf8f5] text-white dark:text-[#1a1208] px-6 py-3 text-[10px] uppercase tracking-widest font-bold hover:bg-[#9a6642] dark:hover:bg-[#dcbfa6] transition-colors duration-300 flex items-center gap-2">
+        <Icon name="lucide:plus" class="w-4 h-4" /> Nouvelle Catégorie
       </button>
     </div>
 
-    <!-- Stats -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-      <div class="bg-white border-l-4 border-teal-600 rounded-lg p-4 shadow">
-        <p class="text-gray-600 text-sm">Total</p>
-        <p class="text-2xl font-bold text-teal-600">{{ categories.length }}</p>
-      </div>
-      <div class="bg-white border-l-4 border-orange-500 rounded-lg p-4 shadow">
-        <p class="text-gray-600 text-sm">Produits</p>
-        <p class="text-2xl font-bold text-orange-500">{{ totalProducts }}</p>
-      </div>
-      <div class="bg-white border-l-4 border-teal-600 rounded-lg p-4 shadow">
-        <p class="text-gray-600 text-sm">Moyenne</p>
-        <p class="text-2xl font-bold text-teal-600">{{ avgProducts }}</p>
-      </div>
-    </div>
-
-    <!-- Grid -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      <div v-for="cat in categories" :key="cat.id" class="bg-white rounded-lg shadow p-6 hover:shadow-lg transition-shadow">
-        <h3 class="text-lg font-bold text-gray-900 mb-2">{{ cat.name }}</h3>
-        <p class="text-gray-600 text-sm mb-4">{{ cat.description }}</p>
-        <div class="bg-teal-50 rounded-lg p-4 mb-4">
-          <p class="text-sm text-gray-600">Produits</p>
-          <p class="text-2xl font-bold text-teal-600">{{ cat.products }}</p>
-        </div>
+    <!-- Content -->
+    <div class="bg-white dark:bg-[#1a1410] border border-[#e8ddd4] dark:border-[#9a6642]/20 rounded-xl shadow-sm overflow-hidden transition-colors">
+      <div class="p-6 border-b border-[#e8ddd4] dark:border-[#9a6642]/20 flex flex-col sm:flex-row sm:justify-between sm:items-center bg-[#faf8f5] dark:bg-[#0a0a0a] transition-colors gap-4">
+        <h2 class="text-lg font-serif font-bold text-[#1a1208] dark:text-[#faf8f5] italic">Toutes les catégories</h2>
         <div class="flex gap-2">
-          <button @click="editCategory(cat)" class="flex-1 text-blue-600 hover:text-blue-800 py-2 border border-blue-600 rounded-lg transition-colors">
-            <Icon name="lucide:edit" class="w-4 h-4 inline mr-1" />
-            Éditer
-          </button>
-          <button @click="deleteCategory(cat.id)" class="flex-1 text-red-600 hover:text-red-800 py-2 border border-red-600 rounded-lg transition-colors">
-            <Icon name="lucide:trash" class="w-4 h-4 inline mr-1" />
-            Supprimer
-          </button>
+          <input v-model="search" type="text" placeholder="Rechercher une catégorie..." class="px-4 py-2 border border-[#e8ddd4] dark:border-[#9a6642]/20 bg-white dark:bg-[#1a1410] text-sm focus:outline-none focus:border-[#9a6642] dark:focus:border-[#9a6642] text-[#1a1208] dark:text-[#faf8f5] placeholder:text-[#1a1208]/40 dark:placeholder:text-[#faf8f5]/40 transition-colors" />
         </div>
       </div>
-    </div>
+      
+      <!-- Table using Vue3Datatable -->
+      <div class="p-4">
+        <vue3-datatable
+          :rows="categoryStore.categories"
+          :columns="cols"
+          :loading="categoryStore.loading"
+          :search="search"
+          :sortable="true"
+          class="alt-pagination"
+        >
+          <!-- Custom template for Name -->
+          <template #name="data">
+            <span class="font-bold">{{ data.value.name }}</span>
+          </template>
 
-    <!-- Modal -->
-    <Teleport to="body">
-      <Transition name="fade">
-        <div v-if="showAddModal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div class="bg-white rounded-lg shadow-lg max-w-md w-full mx-4">
-            <div class="flex items-center justify-between p-6 border-b">
-              <h2 class="text-xl font-bold text-gray-900">{{ editingId ? 'Éditer' : 'Ajouter' }} Catégorie</h2>
-              <button @click="showAddModal = false" class="text-gray-500 hover:text-gray-700">
-                <Icon name="lucide:x" class="w-5 h-5" />
+          <!-- Custom template for Discount -->
+          <template #discount_percentage="data">
+            <span class="text-[#9a6642] font-bold">{{ data.value.discount_percentage }}%</span>
+          </template>
+          
+          <!-- Custom template for Status -->
+          <template #is_active="data">
+            <span :class="data.value.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'" class="px-3 py-1 rounded-full text-xs font-medium">
+              {{ data.value.is_active ? 'Actif' : 'Inactif' }}
+            </span>
+          </template>
+
+          <!-- Custom template for Actions -->
+          <template #actions="data">
+            <div class="flex justify-end gap-3">
+              <button class="text-[#1a1208]/40 dark:text-[#faf8f5]/40 hover:text-[#9a6642] dark:hover:text-[#9a6642] transition-colors" title="Modifier">
+                <Icon name="lucide:edit" class="w-4 h-4" />
+              </button>
+              <button @click="deleteCategory(data.value.id)" class="text-[#1a1208]/40 dark:text-[#faf8f5]/40 hover:text-red-600 dark:hover:text-red-400 transition-colors" title="Supprimer">
+                <Icon name="lucide:trash-2" class="w-4 h-4" />
               </button>
             </div>
-            <form @submit.prevent="saveCategory" class="p-6 space-y-4">
-              <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Nom</label>
-                <input v-model="form.name" type="text" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-teal-600" />
-              </div>
-              <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
-                <textarea v-model="form.description" rows="3" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-teal-600"></textarea>
-              </div>
-              <div class="flex gap-3">
-                <button type="submit" class="flex-1 bg-teal-600 hover:bg-teal-700 text-white py-2 rounded-lg font-medium transition-colors">
-                  {{ editingId ? 'Mettre à jour' : 'Ajouter' }}
-                </button>
-                <button type="button" @click="showAddModal = false" class="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-800 py-2 rounded-lg font-medium transition-colors">
-                  Annuler
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      </Transition>
-    </Teleport>
+          </template>
+        </vue3-datatable>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, onMounted } from 'vue';
+import { useCategoryStore } from '~/stores/category';
+import Vue3Datatable from '@bhplugin/vue3-datatable';
+import '@bhplugin/vue3-datatable/dist/style.css';
 
-definePageMeta({ layout: 'dashboard' })
+definePageMeta({
+  layout: 'dashboard'
+})
 
-const showAddModal = ref(false)
-const editingId = ref(null)
+const categoryStore = useCategoryStore();
+const search = ref('');
 
-const categories = ref([
-  { id: 1, name: 'Shampooings', description: 'Tous les shampooings', products: 12 },
-  { id: 2, name: 'Gels', description: 'Gels coiffants', products: 8 },
-  { id: 3, name: 'Huiles', description: 'Huiles et baumes', products: 15 }
-])
+const cols = [
+  { field: 'name', title: 'Nom' },
+  { field: 'description', title: 'Description' },
+  { field: 'discount_percentage', title: 'Réduction' },
+  { field: 'is_active', title: 'Statut' },
+  { field: 'actions', title: 'Actions', sort: false, headerClass: 'justify-end' },
+];
 
-const form = ref({ name: '', description: '' })
+onMounted(() => {
+  categoryStore.fetchCategories();
+});
 
-const totalProducts = computed(() => categories.value.reduce((sum, c) => sum + c.products, 0))
-const avgProducts = computed(() => categories.value.length > 0 ? (totalProducts.value / categories.value.length).toFixed(1) : 0)
-
-const saveCategory = () => {
-  if (editingId.value) {
-    const idx = categories.value.findIndex(c => c.id === editingId.value)
-    categories.value[idx] = { ...categories.value[idx], ...form.value }
-  } else {
-    categories.value.push({
-      id: Math.max(...categories.value.map(c => c.id), 0) + 1,
-      ...form.value,
-      products: 0
-    })
+const deleteCategory = async (id) => {
+  if (confirm('Êtes-vous sûr de vouloir supprimer cette catégorie ?')) {
+    await categoryStore.deleteCategory(id);
   }
-  showAddModal.value = false
-  editingId.value = null
-  form.value = { name: '', description: '' }
-}
-
-const editCategory = (cat) => {
-  editingId.value = cat.id
-  form.value = { ...cat }
-  showAddModal.value = true
-}
-
-const deleteCategory = (id) => {
-  if (confirm('Êtes-vous sûr ?')) {
-    categories.value = categories.value.filter(c => c.id !== id)
-  }
-}
+};
 </script>
 
 <style scoped>
-.fade-enter-active, .fade-leave-active {
-  transition: opacity 0.3s;
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,600&family=Montserrat:wght@300;400;500;600;700&display=swap');
+.font-serif {
+  font-family: 'Cormorant Garamond', Georgia, serif;
 }
-.fade-enter-from, .fade-leave-to {
-  opacity: 0;
+.font-montserrat {
+  font-family: 'Montserrat', sans-serif;
 }
 </style>

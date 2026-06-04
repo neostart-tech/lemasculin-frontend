@@ -4,7 +4,7 @@
       <div class="grid lg:grid-cols-2 gap-16">
        
         <!-- Contact Info -->
-        <div>
+        <div data-aos="fade-right">
           <span class="text-brown-500 text-[10px] uppercase tracking-[0.4em] font-black block mb-4">Contact</span>
           <h2 class="text-4xl md:text-5xl font-light text-gray-900 uppercase tracking-tighter mb-8">Passez au salon</h2>
          
@@ -46,7 +46,7 @@
         </div>
        
         <!-- Contact Form -->
-        <div class="bg-gray-50 p-8 md:p-12 border border-gray-100">
+        <div data-aos="fade-left" data-aos-delay="200" class="bg-gray-50 p-8 md:p-12 border border-gray-100">
           <h3 class="text-2xl font-normal text-gray-900 uppercase tracking-tighter mb-8"> Écrivez-nous </h3>
           <form class="space-y-6">
             <div class="grid grid-cols-2 gap-6">

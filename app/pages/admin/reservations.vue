@@ -1,132 +1,218 @@
 <template>
-  <div class="space-y-6">
+  <div class="space-y-8 font-montserrat">
     <!-- Header -->
-    <div>
-      <h1 class="text-3xl font-bold text-teal-600">Réservations</h1>
-      <p class="text-gray-600">Gérez les réservations de services</p>
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div>
+        <h1 class="text-4xl font-serif font-bold text-[#1a1208] dark:text-[#faf8f5] mb-2 italic transition-colors">Réservations</h1>
+        <p class="text-[#1a1208]/60 dark:text-[#faf8f5]/60 text-sm transition-colors">Gérez l'agenda du salon avec FullCalendar.</p>
+      </div>
+      <button class="bg-[#1a1208] dark:bg-[#faf8f5] text-white dark:text-[#1a1208] px-6 py-3 text-[10px] uppercase tracking-widest font-bold hover:bg-[#9a6642] dark:hover:bg-[#dcbfa6] transition-colors duration-300 flex items-center gap-2">
+        <Icon name="lucide:calendar-plus" class="w-4 h-4" /> Ajouter RDV
+      </button>
     </div>
 
-    <!-- Stats -->
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-      <div class="bg-white border-l-4 border-teal-600 rounded-lg p-4 shadow">
-        <p class="text-gray-600 text-sm">Total</p>
-        <p class="text-2xl font-bold text-teal-600">{{ reservations.length }}</p>
+    <!-- Content -->
+    <div class="bg-white dark:bg-[#1a1410] border border-[#e8ddd4] dark:border-[#9a6642]/20 rounded-xl shadow-sm overflow-hidden transition-colors">
+      
+      <!-- FullCalendar Section -->
+      <div class="p-6">
+        <ClientOnly>
+          <div v-if="reservationStore.loading" class="flex justify-center py-12">
+            <Icon name="lucide:loader-2" class="w-8 h-8 animate-spin text-[#9a6642]" />
+          </div>
+          <FullCalendar v-else :options="calendarOptions" class="custom-calendar" />
+        </ClientOnly>
       </div>
-      <div class="bg-white border-l-4 border-green-600 rounded-lg p-4 shadow">
-        <p class="text-gray-600 text-sm">Confirmées</p>
-        <p class="text-2xl font-bold text-green-600">{{ confirmed }}</p>
-      </div>
-      <div class="bg-white border-l-4 border-orange-500 rounded-lg p-4 shadow">
-        <p class="text-gray-600 text-sm">En Attente</p>
-        <p class="text-2xl font-bold text-orange-500">{{ pending }}</p>
-      </div>
-      <div class="bg-white border-l-4 border-red-600 rounded-lg p-4 shadow">
-        <p class="text-gray-600 text-sm">Annulées</p>
-        <p class="text-2xl font-bold text-red-600">{{ cancelled }}</p>
-      </div>
-    </div>
-
-    <!-- Filters -->
-    <div class="flex gap-3 flex-wrap">
-      <input 
-        v-model="search"
-        type="text" 
-        placeholder="Rechercher..." 
-        class="flex-1 min-w-[200px] px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-teal-600"
-      />
-      <select v-model="filterStatus" class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-teal-600">
-        <option value="">Tous les statuts</option>
-        <option value="Confirmée">Confirmée</option>
-        <option value="En attente">En attente</option>
-        <option value="Annulée">Annulée</option>
-      </select>
-    </div>
-
-    <!-- Table -->
-    <div class="bg-white rounded-lg shadow overflow-hidden">
-      <table class="w-full">
-        <thead class="bg-gray-50 border-b">
-          <tr>
-            <th class="px-6 py-3 text-left text-sm font-semibold text-gray-700">Client</th>
-            <th class="px-6 py-3 text-left text-sm font-semibold text-gray-700">Service</th>
-            <th class="px-6 py-3 text-left text-sm font-semibold text-gray-700">Date</th>
-            <th class="px-6 py-3 text-left text-sm font-semibold text-gray-700">Heure</th>
-            <th class="px-6 py-3 text-left text-sm font-semibold text-gray-700">Statut</th>
-            <th class="px-6 py-3 text-right text-sm font-semibold text-gray-700">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="res in filtered" :key="res.id" class="border-b hover:bg-gray-50">
-            <td class="px-6 py-4 text-sm text-gray-900">{{ res.client }}</td>
-            <td class="px-6 py-4 text-sm text-gray-600">{{ res.service }}</td>
-            <td class="px-6 py-4 text-sm text-gray-600">{{ res.date }}</td>
-            <td class="px-6 py-4 text-sm font-semibold text-teal-600">{{ res.time }}</td>
-            <td class="px-6 py-4 text-sm">
-              <select 
-                :value="res.status"
-                @change="updateStatus(res.id, $event.target.value)"
-                :class="['px-2 py-1 rounded text-xs font-semibold border-0', statusClass(res.status)]"
-              >
-                <option value="Confirmée">Confirmée</option>
-                <option value="En attente">En attente</option>
-                <option value="Annulée">Annulée</option>
-              </select>
-            </td>
-            <td class="px-6 py-4 text-right">
-              <button @click="deleteReservation(res.id)" class="text-red-600 hover:text-red-800">
-                <Icon name="lucide:trash" class="w-4 h-4" />
-              </button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, onMounted, computed } from 'vue';
+import { useReservationStore } from '~/stores/reservation';
+import FullCalendar from '@fullcalendar/vue3';
+import dayGridPlugin from '@fullcalendar/daygrid';
+import timeGridPlugin from '@fullcalendar/timegrid';
+import interactionPlugin from '@fullcalendar/interaction';
+import frLocale from '@fullcalendar/core/locales/fr';
+import Swal from 'sweetalert2';
 
-definePageMeta({ layout: 'dashboard' })
-
-const search = ref('')
-const filterStatus = ref('')
-
-const reservations = ref([
-  { id: 1, client: 'Jean Dupont', service: 'Coupe Classique', date: '2026-04-25', time: '10:00', status: 'Confirmée' },
-  { id: 2, client: 'Marie Martin', service: 'Rasage Complet', date: '2026-04-25', time: '14:30', status: 'Confirmée' },
-  { id: 3, client: 'Pierre Bernard', service: 'Barbe & Coupe', date: '2026-04-26', time: '11:00', status: 'En attente' }
-])
-
-const confirmed = computed(() => reservations.value.filter(r => r.status === 'Confirmée').length)
-const pending = computed(() => reservations.value.filter(r => r.status === 'En attente').length)
-const cancelled = computed(() => reservations.value.filter(r => r.status === 'Annulée').length)
-
-const filtered = computed(() => {
-  return reservations.value.filter(r => {
-    const matchSearch = r.client.toLowerCase().includes(search.value.toLowerCase()) || r.service.toLowerCase().includes(search.value.toLowerCase())
-    const matchStatus = !filterStatus.value || r.status === filterStatus.value
-    return matchSearch && matchStatus
-  })
+definePageMeta({
+  layout: 'dashboard'
 })
 
-const statusClass = (status) => {
-  const classes = {
-    'Confirmée': 'bg-green-100 text-green-800',
-    'En attente': 'bg-yellow-100 text-yellow-800',
-    'Annulée': 'bg-red-100 text-red-800'
-  }
-  return classes[status] || 'bg-gray-100 text-gray-800'
-}
+const reservationStore = useReservationStore();
 
-const updateStatus = (id, status) => {
-  const res = reservations.value.find(r => r.id === id)
-  if (res) res.status = status
-}
+onMounted(() => {
+  reservationStore.fetchReservations();
+});
 
-const deleteReservation = (id) => {
-  if (confirm('Êtes-vous sûr ?')) {
-    reservations.value = reservations.value.filter(r => r.id !== id)
+const getEventColor = (status) => {
+  const colors = {
+    'pending': '#eab308', // yellow
+    'confirmed': '#3b82f6', // blue
+    'completed': '#22c55e', // green
+    'cancelled': '#ef4444' // red
+  };
+  return colors[status] || '#9a6642';
+};
+
+const getStatusLabel = (status) => {
+  const labels = {
+    'pending': 'En attente',
+    'confirmed': 'Confirmé',
+    'completed': 'Terminé',
+    'cancelled': 'Annulé'
+  };
+  return labels[status] || status;
+};
+
+const calendarEvents = computed(() => {
+  return reservationStore.reservations.map(res => {
+    // Si la date vient de 'scheduled_at' ou 'reservation_date' + 'reservation_time'
+    const startStr = res.scheduled_at ? res.scheduled_at : `${res.reservation_date}T${res.reservation_time}`;
+    const start = new Date(startStr);
+    const end = new Date(start.getTime() + (60 * 60 * 1000)); // Par défaut +1h (à adapter selon le service)
+    
+    const clientName = res.client ? `${res.client.first_name} ${res.client.last_name}` : 'Client Inconnu';
+    const serviceName = res.service ? res.service.name : 'Rendez-vous';
+
+    return {
+      id: res.id,
+      title: `${clientName} - ${serviceName}`,
+      start: start,
+      end: end,
+      backgroundColor: getEventColor(res.status),
+      borderColor: getEventColor(res.status),
+      extendedProps: {
+        status: res.status,
+        statusLabel: getStatusLabel(res.status),
+        client: clientName,
+        service: serviceName,
+        price: res.total_price
+      }
+    };
+  });
+});
+
+const handleEventClick = (info) => {
+  const event = info.event;
+  const props = event.extendedProps;
+  
+  Swal.fire({
+    title: props.service,
+    html: `
+      <div class="text-left mt-4 space-y-2">
+        <p><strong>Client:</strong> ${props.client}</p>
+        <p><strong>Heure:</strong> ${event.start.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})} - ${event.end.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</p>
+        <p><strong>Statut:</strong> <span class="uppercase text-[10px] font-bold tracking-widest p-1 rounded text-white" style="background-color: ${event.backgroundColor}">${props.statusLabel}</span></p>
+      </div>
+    `,
+    icon: 'info',
+    showCancelButton: true,
+    confirmButtonText: 'Marquer Terminé',
+    cancelButtonText: 'Fermer',
+    confirmButtonColor: '#22c55e'
+  }).then(async (result) => {
+    if (result.isConfirmed) {
+       await reservationStore.updateReservationStatus(event.id, 'completed');
+       if (import.meta.client) {
+         const toastr = (await import('toastr')).default;
+         toastr.success('Rendez-vous terminé !', 'Succès');
+       }
+    }
+  });
+};
+
+const calendarOptions = computed(() => ({
+  plugins: [dayGridPlugin, timeGridPlugin, interactionPlugin],
+  initialView: 'timeGridWeek',
+  locale: frLocale,
+  headerToolbar: {
+    left: 'prev,next today',
+    center: 'title',
+    right: 'dayGridMonth,timeGridWeek,timeGridDay'
+  },
+  events: calendarEvents.value,
+  eventClick: handleEventClick,
+  slotMinTime: '08:00:00', // Heure d'ouverture
+  slotMaxTime: '21:00:00', // Heure de fermeture
+  allDaySlot: false,
+  height: 'auto',
+  eventTimeFormat: {
+    hour: '2-digit',
+    minute: '2-digit',
+    meridiem: false
   }
-}
+}));
+
 </script>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,600&family=Montserrat:wght@300;400;500;600;700&display=swap');
+
+/* Styles pour intégrer FullCalendar au design "Luxe" */
+.custom-calendar {
+  font-family: 'Montserrat', sans-serif;
+}
+.custom-calendar .fc-toolbar-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-weight: 700;
+  color: #1a1208;
+  font-size: 1.5rem !important;
+}
+html.dark .custom-calendar .fc-toolbar-title {
+  color: #faf8f5;
+}
+.custom-calendar .fc-button-primary {
+  background-color: #1a1208 !important;
+  border-color: #1a1208 !important;
+  border-radius: 0 !important;
+  text-transform: uppercase;
+  font-size: 10px !important;
+  font-weight: bold;
+  letter-spacing: 0.1em;
+  transition: all 0.3s ease;
+}
+html.dark .custom-calendar .fc-button-primary {
+  background-color: #faf8f5 !important;
+  border-color: #faf8f5 !important;
+  color: #1a1208 !important;
+}
+.custom-calendar .fc-button-primary:hover {
+  background-color: #9a6642 !important;
+  border-color: #9a6642 !important;
+  color: white !important;
+}
+.custom-calendar .fc-button-active {
+  background-color: #9a6642 !important;
+  border-color: #9a6642 !important;
+}
+.custom-calendar .fc-col-header-cell {
+  background-color: #faf8f5;
+  padding: 10px 0;
+  border-color: #e8ddd4 !important;
+}
+html.dark .custom-calendar .fc-col-header-cell {
+  background-color: #0a0a0a;
+  border-color: rgba(154, 102, 66, 0.2) !important;
+}
+.custom-calendar .fc-theme-standard td, .custom-calendar .fc-theme-standard th {
+  border-color: #e8ddd4;
+}
+html.dark .custom-calendar .fc-theme-standard td, html.dark .custom-calendar .fc-theme-standard th {
+  border-color: rgba(154, 102, 66, 0.2);
+}
+.custom-calendar .fc-event {
+  border-radius: 4px;
+  padding: 2px 4px;
+  cursor: pointer;
+  transition: transform 0.2s;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+.custom-calendar .fc-event:hover {
+  transform: scale(1.02);
+  z-index: 10;
+}
+</style>

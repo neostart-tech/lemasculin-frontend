@@ -1,9 +1,9 @@
 <template>
-  <section class="relative min-h-screen flex items-center justify-center overflow-hidden bg-[#0a0a0a] -mt-20">
+  <section class="relative min-h-screen flex items-center justify-center overflow-hidden bg-[#0a0a0a]">
     <!-- Background Image avec zoom plus fluide -->
     <div class="absolute inset-0 z-0">
       <img
-        src="/barberShop_img.jpg"
+        :src="parametreStore.settings?.hero_image ? getFileUrl(parametreStore.settings.hero_image) : '/barberShop_img.jpg'"
         alt="Le Masculin Barbershop"
         class="w-full h-full object-cover object-center animate-zoom opacity-90"
       />
@@ -15,7 +15,7 @@
     </div>
 
     <!-- Contenu principal -->
-    <div class="container mx-auto px-6 lg:px-12 relative z-10 text-center mt-24">
+    <div class="container mx-auto px-6 lg:px-12 relative z-10 text-center pt-20 lg:pt-32 pb-32">
       <div class="max-w-4xl mx-auto flex flex-col items-center">
         <!-- Badge avec animation AOS "fade-up" plus élégante -->
         <div
@@ -25,8 +25,8 @@
           data-aos-easing="ease-out-cubic"
           class="mb-8 overflow-hidden"
         >
-          <span class="text-brown-400 text-[11px] md:text-xs uppercase tracking-[0.6em] font-light block">
-            Bienvenue Chez
+          <span class="text-[#c28c65] text-[11px] md:text-xs uppercase tracking-[0.6em] font-light block">
+            {{ parametreStore.settings?.hero_badge || 'HELLO' }}
           </span>
         </div>
 
@@ -36,13 +36,13 @@
           data-aos-duration="1400"
           data-aos-delay="200"
           data-aos-easing="ease-out-back"
-          class="text-6xl md:text-8xl lg:text-9xl font-light text-white uppercase tracking-tight mb-8 drop-shadow-2xl"
+          class="text-5xl md:text-6xl lg:text-7xl font-light text-white uppercase tracking-tight mb-8 drop-shadow-2xl leading-tight"
         >
-          Le
-          <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-brown-400 to-amber-500 font-serif italic lowercase tracking-normal px-2 relative inline-block">
-            Masculin
+          {{ formatTitlePart(parametreStore.settings?.hero_title || 'L\'ELEGANCE CHEZ LE masculin', 0) }}
+          <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-[#c28c65] to-amber-500 font-serif italic lowercase tracking-normal px-2 relative inline-block">
+            {{ formatTitlePart(parametreStore.settings?.hero_title || 'L\'ELEGANCE CHEZ LE masculin', 1) }}
             <!-- Effet de soulignement élégant -->
-            <span class="absolute -bottom-3 left-0 w-full h-px bg-gradient-to-r from-transparent via-brown-400 to-transparent"></span>
+            <span class="absolute -bottom-3 left-0 w-full h-px bg-gradient-to-r from-transparent via-[#c28c65] to-transparent"></span>
           </span>
         </h1>
 
@@ -54,7 +54,7 @@
             data-aos-delay="400"
             class="text-amber-200/90 text-sm md:text-base font-light tracking-[0.3em] mb-6 uppercase"
           >
-            Excellence & Tradition
+            {{ parametreStore.settings?.hero_subtitle || 'DÉCOUVREZ NOS COLLECTIONS DANS NOS SALONS' }}
           </p>
           <div
             data-aos="fade-up"
@@ -68,10 +68,10 @@
             data-aos-delay="600"
             class="text-gray-300/80 text-[11px] md:text-sm font-light tracking-[0.5em] uppercase"
           >
-            Coupe <span class="px-2 text-amber-500/60 text-base leading-none relative top-0.5">•</span>
-            Barbe <span class="px-2 text-amber-500/60 text-base leading-none relative top-0.5">•</span>
-            Style <span class="px-2 text-amber-500/60 text-base leading-none relative top-0.5">•</span>
-            Élégance
+            <template v-for="(feature, index) in ((parametreStore.settings?.hero_features) ? parametreStore.settings.hero_features.split(',') : ['STYLE', 'BARBE', 'ELEGANCE', 'COUPE'])" :key="index">
+              {{ feature.trim() }}
+              <span v-if="index < ((parametreStore.settings?.hero_features) ? parametreStore.settings.hero_features.split(',').length : 4) - 1" class="px-2 text-amber-500/60 text-base leading-none relative top-0.5">•</span>
+            </template>
           </p>
         </div>
 
@@ -83,29 +83,35 @@
           class="flex flex-col sm:flex-row items-center justify-center gap-6 w-full sm:w-auto mt-6"
         >
           <NuxtLink
-            to="/reservation"
-            class="group relative w-full sm:w-auto px-10 py-4 bg-gradient-to-r from-brown-600 to-brown-500 text-white text-xs font-medium tracking-[0.2em] uppercase transition-all duration-500 hover:shadow-2xl hover:shadow-brown-900/50 overflow-hidden"
+            :to="parametreStore.settings?.hero_button_link || '/reservation'"
+            class="group relative w-full sm:w-auto px-10 py-4 bg-gradient-to-r from-[#8c5a3a] to-[#7a4c2f] text-white text-xs font-medium tracking-[0.2em] uppercase transition-all duration-500 hover:shadow-2xl hover:shadow-[#7a4c2f]/50 overflow-hidden rounded-lg"
           >
             <span class="absolute inset-0 w-full h-full -mt-1 rounded-lg opacity-30 bg-gradient-to-b from-transparent via-transparent to-black"></span>
             <span class="relative z-10 flex items-center justify-center gap-3">
-              Réserver
-              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 transition-transform duration-500 group-hover:translate-x-2 group-hover:scale-110" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              {{ parametreStore.settings?.hero_button_text || 'PRENDRE UN RENDEZ-VOUS' }}
+              <svg v-if="(parametreStore.settings?.hero_button_icon || 'right') === 'right'" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 transition-transform duration-500 group-hover:translate-x-2 group-hover:scale-110" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3"/>
+              </svg>
+              <svg v-else-if="(parametreStore.settings?.hero_button_icon) === 'down'" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 transition-transform duration-500 group-hover:translate-y-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
               </svg>
             </span>
             <!-- Effet de brillance au survol -->
             <span class="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/20 to-transparent skew-x-12"></span>
           </NuxtLink>
 
-          <a
-            href="#services"
+          <NuxtLink
+            :to="parametreStore.settings?.hero_button2_link || '#about'"
             class="group w-full sm:w-auto px-10 py-4 border border-white/30 text-white text-xs font-medium tracking-[0.2em] uppercase transition-all duration-500 hover:border-amber-400 hover:bg-white/5 backdrop-blur-md flex items-center justify-center gap-2 hover:tracking-[0.25em]"
           >
-            Services
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 transition-all duration-500 group-hover:translate-y-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            {{ parametreStore.settings?.hero_button2_text || 'A PROPOS DE NOUS' }}
+            <svg v-if="(parametreStore.settings?.hero_button2_icon || 'down') === 'right'" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 transition-transform duration-500 group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3"/>
+            </svg>
+            <svg v-else-if="(parametreStore.settings?.hero_button2_icon || 'down') === 'down'" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 transition-all duration-500 group-hover:translate-y-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
               <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
             </svg>
-          </a>
+          </NuxtLink>
         </div>
       </div>
     </div>
@@ -133,8 +139,27 @@
 import { onMounted } from "vue"
 import AOS from "aos"
 import "aos/dist/aos.css"
+import { useParametreStore } from '~/stores/parametre'
+import { getFileUrl } from '~~/config'
 
-onMounted(() => {
+const parametreStore = useParametreStore()
+
+const formatTitlePart = (title, part) => {
+  if (!title) return '';
+  const words = title.trim().split(' ');
+  if (words.length === 1) {
+    return part === 0 ? '' : words[0];
+  }
+  if (part === 0) {
+    return words.slice(0, -1).join(' ');
+  } else {
+    return words[words.length - 1];
+  }
+};
+
+onMounted(async () => {
+  await parametreStore.fetchSettings()
+  
   AOS.init({
     once: true,
     offset: 80,

@@ -16,67 +16,88 @@
       <div class="p-6 border-b border-[#e8ddd4] dark:border-[#9a6642]/20 flex flex-col sm:flex-row sm:justify-between sm:items-center bg-[#faf8f5] dark:bg-[#0a0a0a] transition-colors gap-4">
         <h2 class="text-lg font-serif font-bold text-[#1a1208] dark:text-[#faf8f5] italic">Tous les clients</h2>
         <div class="flex gap-2">
-          <input type="text" placeholder="Rechercher un client..." class="px-4 py-2 border border-[#e8ddd4] dark:border-[#9a6642]/20 bg-white dark:bg-[#1a1410] text-sm focus:outline-none focus:border-[#9a6642] dark:focus:border-[#9a6642] text-[#1a1208] dark:text-[#faf8f5] placeholder:text-[#1a1208]/40 dark:placeholder:text-[#faf8f5]/40 transition-colors" />
+          <input v-model="search" type="text" placeholder="Rechercher un client..." class="px-4 py-2 border border-[#e8ddd4] dark:border-[#9a6642]/20 bg-white dark:bg-[#1a1410] text-sm focus:outline-none focus:border-[#9a6642] dark:focus:border-[#9a6642] text-[#1a1208] dark:text-[#faf8f5] placeholder:text-[#1a1208]/40 dark:placeholder:text-[#faf8f5]/40 transition-colors" />
         </div>
       </div>
       
-      <!-- Table -->
-      <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse">
-          <thead>
-            <tr class="bg-[#faf8f5] dark:bg-[#1a1410] border-b border-[#e8ddd4] dark:border-[#9a6642]/20 text-[#1a1208]/60 dark:text-[#faf8f5]/60 text-[10px] uppercase tracking-widest font-bold transition-colors">
-              <th class="px-6 py-4">Client</th>
-              <th class="px-6 py-4">Email / Téléphone</th>
-              <th class="px-6 py-4">Total Dépensé</th>
-              <th class="px-6 py-4">Dernière visite</th>
-              <th class="px-6 py-4 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-[#e8ddd4] dark:divide-[#9a6642]/10 text-sm text-[#1a1208] dark:text-[#faf8f5] transition-colors">
-            <tr v-for="client in clients" :key="client.id" class="hover:bg-[#faf8f5] dark:hover:bg-[#0a0a0a] transition-colors">
-              <td class="px-6 py-4">
-                <div class="flex items-center gap-3">
-                  <div class="w-8 h-8 rounded-full bg-[#1a1208] dark:bg-[#faf8f5] text-white dark:text-[#1a1208] flex items-center justify-center font-serif italic text-sm">
-                    {{ client.initials }}
-                  </div>
-                  <span class="font-bold">{{ client.name }}</span>
-                </div>
-              </td>
-              <td class="px-6 py-4 text-[#1a1208]/60 dark:text-[#faf8f5]/60">
-                <div class="flex flex-col">
-                  <span>{{ client.email }}</span>
-                  <span class="text-xs">{{ client.phone }}</span>
-                </div>
-              </td>
-              <td class="px-6 py-4 font-bold text-[#9a6642]">{{ client.spent }}</td>
-              <td class="px-6 py-4 text-[#1a1208]/60 dark:text-[#faf8f5]/60">{{ client.lastVisit }}</td>
-              <td class="px-6 py-4 text-right space-x-3">
-                <button class="text-[#1a1208]/40 dark:text-[#faf8f5]/40 hover:text-[#9a6642] dark:hover:text-[#9a6642] transition-colors" title="Profil">
-                  <Icon name="lucide:user" class="w-4 h-4" />
-                </button>
-                <button class="text-[#1a1208]/40 dark:text-[#faf8f5]/40 hover:text-red-600 dark:hover:text-red-400 transition-colors" title="Supprimer">
-                  <Icon name="lucide:trash-2" class="w-4 h-4" />
-                </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+      <!-- Table using Vue3Datatable -->
+      <div class="p-4">
+        <vue3-datatable
+          :rows="clientStore.clients"
+          :columns="cols"
+          :loading="clientStore.loading"
+          :search="search"
+          :sortable="true"
+          class="alt-pagination"
+        >
+          <!-- Custom template for Client Name -->
+          <template #name="data">
+            <div class="flex items-center gap-3">
+              <div class="w-8 h-8 rounded-full bg-[#1a1208] dark:bg-[#faf8f5] text-white dark:text-[#1a1208] flex items-center justify-center font-serif italic text-sm">
+                {{ getInitials(data.value.first_name, data.value.last_name) }}
+              </div>
+              <span class="font-bold">{{ data.value.first_name }} {{ data.value.last_name }}</span>
+            </div>
+          </template>
+
+          <!-- Custom template for Contact Info -->
+          <template #contact="data">
+            <div class="flex flex-col">
+              <span>{{ data.value.email }}</span>
+              <span class="text-xs text-[#1a1208]/60 dark:text-[#faf8f5]/60">{{ data.value.phone }}</span>
+            </div>
+          </template>
+
+          <!-- Custom template for Actions -->
+          <template #actions="data">
+            <div class="flex justify-end gap-3">
+              <button class="text-[#1a1208]/40 dark:text-[#faf8f5]/40 hover:text-[#9a6642] dark:hover:text-[#9a6642] transition-colors" title="Profil">
+                <Icon name="lucide:user" class="w-4 h-4" />
+              </button>
+              <button @click="deleteClient(data.value.id)" class="text-[#1a1208]/40 dark:text-[#faf8f5]/40 hover:text-red-600 dark:hover:text-red-400 transition-colors" title="Supprimer">
+                <Icon name="lucide:trash-2" class="w-4 h-4" />
+              </button>
+            </div>
+          </template>
+        </vue3-datatable>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
+import { ref, onMounted } from 'vue';
+import { useClientStore } from '~/stores/client';
+import Vue3Datatable from '@bhplugin/vue3-datatable';
+import '@bhplugin/vue3-datatable/dist/style.css';
+
 definePageMeta({
   layout: 'dashboard'
 })
 
-const clients = [
-  { id: 1, name: 'Jean Dupont', initials: 'JD', email: 'jean.d@example.com', phone: '+33 6 12 34 56 78', spent: '450,00€', lastVisit: 'Aujourd\'hui' },
-  { id: 2, name: 'Marie Martin', initials: 'MM', email: 'marie.m@example.com', phone: '+33 6 98 76 54 32', spent: '1,250,50€', lastVisit: 'Il y a 3 jours' },
-  { id: 3, name: 'Pierre Bernard', initials: 'PB', email: 'pierre.b@example.com', phone: '+33 7 11 22 33 44', spent: '120,00€', lastVisit: 'Il y a 1 semaine' },
-  { id: 4, name: 'Sophie Leclerc', initials: 'SL', email: 'sophie.l@example.com', phone: '+33 6 55 44 33 22', spent: '890,99€', lastVisit: 'Il y a 1 mois' }
-]
+const clientStore = useClientStore();
+const search = ref('');
+
+const cols = [
+  { field: 'name', title: 'Client' },
+  { field: 'contact', title: 'Email / Téléphone' },
+  { field: 'loyalty_points', title: 'Points Fidélité', type: 'number' },
+  { field: 'actions', title: 'Actions', sort: false, headerClass: 'justify-end' },
+];
+
+onMounted(() => {
+  clientStore.fetchClients();
+});
+
+const getInitials = (firstName, lastName) => {
+  return `${(firstName || '').charAt(0)}${(lastName || '').charAt(0)}`.toUpperCase();
+};
+
+const deleteClient = async (id) => {
+  if (confirm('Êtes-vous sûr de vouloir supprimer ce client ?')) {
+    await clientStore.deleteClient(id);
+  }
+};
 </script>
 
 <style scoped>

@@ -1,16 +1,35 @@
+import Aura from '@primevue/themes/aura';
+
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
 
   modules: [
     '@nuxt/eslint',
-    '@nuxt/ui'
+    '@nuxt/ui',
+    '@pinia/nuxt',
+    '@primevue/nuxt-module'
   ],
+
+  primevue: {
+    options: {
+      theme: {
+        preset: Aura,
+        options: {
+          darkModeSelector: '.dark'
+        }
+      }
+    }
+  },
 
   devtools: {
     enabled: true
   },
 
-  css: ['~/assets/css/main.css'],
+  colorMode: {
+    preference: 'light'
+  },
+
+  css: ['~/assets/css/main.css', 'toastr/build/toastr.min.css'],
 
   app: {
     head: {

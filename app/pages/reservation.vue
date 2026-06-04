@@ -54,7 +54,7 @@
           <div class="top-accent" aria-hidden="true"></div>
 
           <!-- STEP 1 : Prestation -->
-          <Transition name="step">
+          <Transition name="step" mode="out-in">
             <section v-if="currentStep === 0" key="step0" class="step-section">
               <div class="step-head">
                 <div class="step-num">01</div>
@@ -67,15 +67,15 @@
               <div class="field-group">
                 <div class="field">
                   <label class="field-label" for="service">Service de prestige</label>
-                  <div class="select-wrap">
-                    <select id="service" v-model="form.service" class="field-select">
-                      <option value="" disabled>Choisir une prestation…</option>
-                      <option v-for="svc in services" :key="svc.id" :value="svc.id">
-                        {{ svc.label }}
-                      </option>
-                    </select>
-                    <span class="select-arrow" aria-hidden="true"></span>
-                  </div>
+                  <Select 
+                    id="service" 
+                    v-model="form.service" 
+                    :options="services" 
+                    optionLabel="label" 
+                    optionValue="id" 
+                    placeholder="Choisir une prestation…" 
+                    class="w-full"
+                  />
                 </div>
 
                 <div class="field" v-if="selectedService">
@@ -85,17 +85,6 @@
                       <span class="service-card-duration">{{ selectedService.duration }}</span>
                     </div>
                     <span class="service-card-price">{{ selectedService.price }}</span>
-                  </div>
-                </div>
-
-                <div class="field">
-                  <label class="field-label" for="expert">Maître Barbier</label>
-                  <div class="select-wrap">
-                    <select id="expert" v-model="form.expert" class="field-select">
-                      <option value="dispo">Premier disponible</option>
-                      <option value="senior">Expert Senior</option>
-                    </select>
-                    <span class="select-arrow" aria-hidden="true"></span>
                   </div>
                 </div>
               </div>
@@ -123,18 +112,20 @@
               <div class="field-group">
                 <div class="field">
                   <label class="field-label" for="date">Date souhaitée</label>
-                  <input
-                    id="date"
-                    type="date"
-                    v-model="form.date"
-                    class="field-input"
-                    :min="minDate"
+                  <DatePicker 
+                    id="date" 
+                    v-model="form.date" 
+                    :minDate="minDate" 
+                    dateFormat="dd/mm/yy" 
+                    showIcon 
+                    fluid 
+                    placeholder="Sélectionnez une date" 
                   />
                 </div>
 
                 <div class="field">
                   <p class="field-label">Créneau horaire</p>
-                  <div class="slots">
+                  <div class="slots" v-if="!isLoadingSlots && slots.length > 0">
                     <button
                       v-for="slot in slots"
                       :key="slot.time"
@@ -146,6 +137,12 @@
                     >
                       {{ slot.time }}
                     </button>
+                  </div>
+                  <div v-else-if="isLoadingSlots" class="text-[10px] uppercase tracking-widest text-gray-400 py-4">
+                    Recherche des disponibilités...
+                  </div>
+                  <div v-else-if="!isLoadingSlots && form.date" class="text-[10px] uppercase tracking-widest text-[#6b4226] py-4">
+                    Aucun créneau disponible pour cette date.
                   </div>
                 </div>
               </div>
@@ -164,7 +161,7 @@
           </Transition>
 
           <!-- STEP 3 : Coordonnées -->
-          <Transition name="step">
+          <Transition name="step" mode="out-in">
             <section v-if="currentStep === 2" key="step2" class="step-section">
               <div class="step-head">
                 <div class="step-num">03</div>
@@ -177,24 +174,20 @@
               <div class="field-group">
                 <div class="field">
                   <label class="field-label" for="nom">Nom complet</label>
-                  <input
-                    id="nom"
-                    type="text"
-                    v-model="form.nom"
-                    placeholder="Jean Dupont"
-                    class="field-input"
-                    autocomplete="name"
+                  <InputText 
+                    id="nom" 
+                    v-model="form.nom" 
+                    placeholder="Jean Dupont" 
+                    class="w-full" 
                   />
                 </div>
                 <div class="field">
                   <label class="field-label" for="tel">Téléphone</label>
-                  <input
-                    id="tel"
-                    type="tel"
-                    v-model="form.tel"
-                    placeholder="+225 07 00 00 00"
-                    class="field-input"
-                    autocomplete="tel"
+                  <InputText 
+                    id="tel" 
+                    v-model="form.tel" 
+                    placeholder="+228 90 00 00 00" 
+                    class="w-full" 
                   />
                 </div>
               </div>
@@ -230,10 +223,11 @@
                 <button
                   class="btn-confirm"
                   @click="submit"
-                  :disabled="!form.nom || !form.tel"
+                  :disabled="!form.nom || !form.tel || isSubmitting"
                 >
-                  <span>Confirmer ma session</span>
-                  <span class="btn-arrow">→</span>
+                  <span v-if="isSubmitting">Enregistrement...</span>
+                  <span v-else>Confirmer ma session</span>
+                  <span v-if="!isSubmitting" class="btn-arrow">→</span>
                 </button>
               </div>
             </section>
@@ -246,69 +240,201 @@
               <h2 class="success-title">Réservation confirmée</h2>
               <p class="success-sub">
                 Nous vous attendons avec plaisir.<br />
-                Un SMS de confirmation vous sera envoyé.
+                Veuillez télécharger votre reçu et le présenter à la caisse.
               </p>
-              <NuxtLink to="/" class="btn-home">
-                <span>Retour à l'accueil</span>
-                <span class="btn-arrow">→</span>
-              </NuxtLink>
+              
+              <div class="flex flex-col sm:flex-row gap-4 justify-center mt-8">
+                <button @click="downloadReceipt" class="px-6 py-3 bg-[#1a1208] text-white uppercase tracking-widest text-[10px] font-bold hover:bg-[#9a6642] transition-colors flex items-center justify-center gap-2">
+                  <Icon name="lucide:download" class="w-4 h-4" /> Télécharger mon Reçu
+                </button>
+                <NuxtLink to="/" class="px-6 py-3 border border-[#1a1208] text-[#1a1208] uppercase tracking-widest text-[10px] font-bold hover:bg-[#faf8f5] transition-colors flex items-center justify-center gap-2">
+                  <span>Retour à l'accueil</span>
+                </NuxtLink>
+              </div>
             </section>
           </Transition>
 
         </div>
       </div>
     </div>
+
+    <!-- Le modèle de reçu caché (hors écran) -->
+    <div style="display:none;">
+      <div ref="receiptTemplate" class="p-8 bg-white text-[#1a1208] font-montserrat w-[400px]">
+        <div class="text-center border-b border-[#e8ddd4] pb-6 mb-6">
+          <h1 class="font-serif italic font-bold text-3xl mb-2">Le Masculin</h1>
+          <p class="text-xs uppercase tracking-widest text-[#9a6642] font-bold">Reçu de Réservation</p>
+        </div>
+        
+        <div class="space-y-4 mb-8">
+          <p class="text-sm"><strong>Réf :</strong> RES-{{ savedReservation?.id || 'XXX' }}</p>
+          <p class="text-sm"><strong>Client :</strong> {{ form.nom }}</p>
+          <p class="text-sm"><strong>Téléphone :</strong> {{ form.tel }}</p>
+          <p class="text-sm"><strong>Prestation :</strong> {{ selectedService?.label || '' }}</p>
+          <p class="text-sm"><strong>Date :</strong> {{ formatDate(form.date) }}</p>
+          <p class="text-sm"><strong>Heure :</strong> {{ form.slot }}</p>
+        </div>
+        
+        <div class="flex justify-center border-t border-[#e8ddd4] pt-6">
+          <img v-if="savedReservation" :src="`https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=RES-${savedReservation.id}`" alt="QR Code" class="w-32 h-32" />
+        </div>
+        <p class="text-center text-[10px] text-gray-500 mt-4 italic">Veuillez présenter ce code à la caisse.</p>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import Breadcrumb from '@/components/layout/Breadcrumb.vue'
+import { useServiceStore } from '~/stores/service'
+import { useNuxtApp } from '#app'
 
 /* ── Steps ── */
-const steps = ['Prestation & Expert', 'Date & Créneau', 'Coordonnées']
+const steps = ['Prestation', 'Date & Créneau', 'Coordonnées']
 const currentStep = ref(0)
+const isSubmitting = ref(false)
+const savedReservation = ref(null)
+const receiptTemplate = ref(null)
 
 const nextStep = () => { if (currentStep.value < 3) currentStep.value++ }
 const prevStep = () => { if (currentStep.value > 0) currentStep.value-- }
-const submit   = () => { currentStep.value = 3 }
+
+const submit = async () => { 
+  if (isSubmitting.value) return;
+  isSubmitting.value = true;
+  try {
+    const { $axios } = useNuxtApp();
+    
+    let formattedDate = '';
+    if (form.value.date) {
+      const d = new Date(form.value.date);
+      formattedDate = d.toLocaleDateString('en-CA');
+    }
+
+    const res = await $axios.post('/public/reservations', {
+      service_id: form.value.service,
+      date: formattedDate,
+      time: form.value.slot,
+      nom: form.value.nom,
+      tel: form.value.tel
+    });
+    savedReservation.value = res.data;
+    currentStep.value = 3; // Success page
+  } catch(e) {
+    console.error(e);
+    if (import.meta.client) {
+      const toastr = (await import('toastr')).default;
+      const errorMsg = e.response?.data?.message || "Une erreur est survenue lors de l'enregistrement de votre réservation.";
+      toastr.error(errorMsg, "Erreur");
+    }
+  } finally {
+    isSubmitting.value = false;
+  }
+}
+
+const downloadReceipt = async () => {
+  if (!import.meta.client) return;
+  
+  if (!window.html2pdf) {
+    await new Promise((resolve) => {
+      const script = document.createElement('script');
+      script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
+      script.onload = resolve;
+      document.head.appendChild(script);
+    });
+  }
+  
+  const element = receiptTemplate.value;
+  element.parentElement.style.display = 'block';
+  
+  const opt = {
+    margin:       10,
+    filename:     `recu-reservation-RES-${savedReservation.value?.id || 'ref'}.pdf`,
+    image:        { type: 'jpeg', quality: 0.98 },
+    html2canvas:  { scale: 2 },
+    jsPDF:        { unit: 'mm', format: 'a6', orientation: 'portrait' }
+  };
+  
+  window.html2pdf().from(element).set(opt).save().then(() => {
+    element.parentElement.style.display = 'none';
+  });
+};
 
 /* ── Services ── */
-const services = [
+const serviceStore = useServiceStore()
+
+onMounted(() => {
+  if (serviceStore.services.length === 0) {
+    serviceStore.fetchServices()
+  }
+})
+
+const defaultServices = [
   { id: 'coupe-sig',    label: 'Coupe Signature',       price: '15.000 FCFA', duration: '1 h' },
-  { id: 'coupe-ent',    label: 'Coupe Entretien',        price: '10.000 FCFA', duration: '45 min' },
-  { id: 'soin-cap',     label: 'Soin Capillaire',        price: '8.000 FCFA',  duration: '30 min' },
-  { id: 'barbe-imp',    label: 'Barbe Impériale',        price: '12.000 FCFA', duration: '45 min' },
-  { id: 'rasage-art',   label: 'Rasage Artisanal',       price: '10.000 FCFA', duration: '45 min' },
-  { id: 'taille-barbe', label: 'Taille de Barbe',        price: '8.000 FCFA',  duration: '30 min' },
-  { id: 'nettoyage',    label: 'Nettoyage Détox',        price: '15.000 FCFA', duration: '45 min' },
-  { id: 'massage',      label: 'Massage Crânien',        price: '15.000 FCFA', duration: '30 min' },
-  { id: 'soin-visage',  label: 'Soin Visage Complet',    price: '25.000 FCFA', duration: '1 h 15 min' },
-  { id: 'royale',       label: "L'Expérience Royale",    price: '45.000 FCFA', duration: '2 h 30 min' },
-]
+  { id: 'barbe-imp',    label: 'Barbe Impériale',       price: '12.000 FCFA', duration: '45 min' }
+];
+
+const services = computed(() => {
+  const list = serviceStore.services.filter(s => s.is_active !== false);
+  if (list.length === 0 && !serviceStore.loading) {
+    return defaultServices;
+  }
+  return list.map(s => ({
+    id: s.id,
+    label: s.name,
+    price: s.price + ' FCFA',
+    duration: s.duration_minutes ? `${s.duration_minutes} min` : '45 min'
+  }))
+})
 
 /* ── Form state ── */
-const form = ref({ service: '', expert: 'dispo', date: '', slot: '', nom: '', tel: '' })
+const form = ref({ service: '', date: null, slot: '', nom: '', tel: '' })
 
 const selectedService = computed(() =>
-  services.find(s => s.id === form.value.service) || null
+  services.value.find(s => s.id === form.value.service) || null
 )
 
 /* ── Date ── */
-const minDate = new Date().toISOString().split('T')[0]
+const minDate = new Date()
 
 const formatDate = (d) => {
   if (!d) return ''
-  const dt = new Date(d + 'T00:00:00')
+  const dt = new Date(d)
   return dt.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 }
 
 /* ── Slots ── */
-const slots = [
-  { time: '09:00' }, { time: '10:00' }, { time: '11:00' },
-  { time: '12:00', unavailable: true }, { time: '14:00' },
-  { time: '15:00' }, { time: '16:00' }, { time: '17:00' },
-]
+const slots = ref([])
+const isLoadingSlots = ref(false)
+
+const fetchSlots = async () => {
+  if (!form.value.service || !form.value.date) return;
+  isLoadingSlots.value = true;
+  form.value.slot = ''; // Reset selection
+  try {
+    const { $axios } = useNuxtApp();
+    const res = await $axios.get('/public/slots', {
+      params: {
+        date: form.value.date,
+        service_id: form.value.service
+      }
+    });
+    slots.value = res.data;
+  } catch (err) {
+    console.error('Erreur chargement créneaux', err);
+    slots.value = [];
+  } finally {
+    isLoadingSlots.value = false;
+  }
+}
+
+watch(() => form.value.date, () => {
+  fetchSlots();
+});
+watch(() => form.value.service, () => {
+  fetchSlots();
+});
 
 /* ── SEO ── */
 useHead({

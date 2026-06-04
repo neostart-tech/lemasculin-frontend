@@ -1,130 +1,115 @@
 <template>
-  <div class="space-y-6">
+  <div class="space-y-8 font-montserrat">
     <!-- Header -->
-    <div>
-      <h1 class="text-3xl font-bold text-teal-600">Commandes</h1>
-      <p class="text-gray-600">Gérez les commandes clients</p>
-    </div>
-
-    <!-- Stats -->
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-      <div class="bg-white border-l-4 border-teal-600 rounded-lg p-4 shadow">
-        <p class="text-gray-600 text-sm">Total</p>
-        <p class="text-2xl font-bold text-teal-600">{{ orders.length }}</p>
-      </div>
-      <div class="bg-white border-l-4 border-orange-500 rounded-lg p-4 shadow">
-        <p class="text-gray-600 text-sm">En Attente</p>
-        <p class="text-2xl font-bold text-orange-500">{{ pending }}</p>
-      </div>
-      <div class="bg-white border-l-4 border-green-600 rounded-lg p-4 shadow">
-        <p class="text-gray-600 text-sm">Livrées</p>
-        <p class="text-2xl font-bold text-green-600">{{ delivered }}</p>
-      </div>
-      <div class="bg-white border-l-4 border-teal-600 rounded-lg p-4 shadow">
-        <p class="text-gray-600 text-sm">Revenu</p>
-        <p class="text-2xl font-bold text-teal-600">{{ totalRevenue }}€</p>
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div>
+        <h1 class="text-4xl font-serif font-bold text-[#1a1208] dark:text-[#faf8f5] mb-2 italic transition-colors">Commandes</h1>
+        <p class="text-[#1a1208]/60 dark:text-[#faf8f5]/60 text-sm transition-colors">Suivi des achats en boutique.</p>
       </div>
     </div>
 
-    <!-- Filters -->
-    <div class="flex gap-3 flex-wrap">
-      <input 
-        v-model="search"
-        type="text" 
-        placeholder="Rechercher..." 
-        class="flex-1 min-w-[200px] px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-teal-600"
-      />
-      <select v-model="filterStatus" class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-teal-600">
-        <option value="">Tous les statuts</option>
-        <option value="En attente">En attente</option>
-        <option value="Confirmée">Confirmée</option>
-        <option value="Livrée">Livrée</option>
-      </select>
-    </div>
+    <!-- Content -->
+    <div class="bg-white dark:bg-[#1a1410] border border-[#e8ddd4] dark:border-[#9a6642]/20 rounded-xl shadow-sm overflow-hidden transition-colors">
+      <div class="p-6 border-b border-[#e8ddd4] dark:border-[#9a6642]/20 flex flex-col sm:flex-row sm:justify-between sm:items-center bg-[#faf8f5] dark:bg-[#0a0a0a] transition-colors gap-4">
+        <h2 class="text-lg font-serif font-bold text-[#1a1208] dark:text-[#faf8f5] italic">Toutes les commandes</h2>
+        <div class="flex gap-2">
+          <input v-model="search" type="text" placeholder="Rechercher..." class="px-4 py-2 border border-[#e8ddd4] dark:border-[#9a6642]/20 bg-white dark:bg-[#1a1410] text-sm focus:outline-none focus:border-[#9a6642] dark:focus:border-[#9a6642] text-[#1a1208] dark:text-[#faf8f5] transition-colors" />
+        </div>
+      </div>
+      
+      <!-- Table using Vue3Datatable -->
+      <div class="p-4">
+        <vue3-datatable
+          :rows="commandeStore.commandes"
+          :columns="cols"
+          :loading="commandeStore.loading"
+          :search="search"
+          :sortable="true"
+          class="alt-pagination"
+        >
+          <!-- Custom template for ID -->
+          <template #id="data">
+            <span class="font-bold">#{{ data.value.id }}</span>
+          </template>
 
-    <!-- Table -->
-    <div class="bg-white rounded-lg shadow overflow-hidden">
-      <table class="w-full">
-        <thead class="bg-gray-50 border-b">
-          <tr>
-            <th class="px-6 py-3 text-left text-sm font-semibold text-gray-700">Commande</th>
-            <th class="px-6 py-3 text-left text-sm font-semibold text-gray-700">Client</th>
-            <th class="px-6 py-3 text-left text-sm font-semibold text-gray-700">Date</th>
-            <th class="px-6 py-3 text-left text-sm font-semibold text-gray-700">Montant</th>
-            <th class="px-6 py-3 text-left text-sm font-semibold text-gray-700">Statut</th>
-            <th class="px-6 py-3 text-right text-sm font-semibold text-gray-700">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="order in filtered" :key="order.id" class="border-b hover:bg-gray-50">
-            <td class="px-6 py-4 text-sm font-semibold text-teal-600">#{{ order.id }}</td>
-            <td class="px-6 py-4 text-sm text-gray-900">{{ order.customer }}</td>
-            <td class="px-6 py-4 text-sm text-gray-600">{{ order.date }}</td>
-            <td class="px-6 py-4 text-sm font-semibold text-orange-500">{{ order.amount }}€</td>
-            <td class="px-6 py-4 text-sm">
-              <select 
-                :value="order.status"
-                @change="updateStatus(order.id, $event.target.value)"
-                :class="['px-2 py-1 rounded text-xs font-semibold border-0', statusClass(order.status)]"
-              >
-                <option value="En attente">En attente</option>
-                <option value="Confirmée">Confirmée</option>
-                <option value="Livrée">Livrée</option>
-              </select>
-            </td>
-            <td class="px-6 py-4 text-right">
-              <button @click="viewOrder(order)" class="text-blue-600 hover:text-blue-800">
+          <!-- Custom template for Total -->
+          <template #total_amount="data">
+            <span class="text-[#9a6642] font-bold">{{ data.value.total_amount }} FCFA</span>
+          </template>
+          
+          <!-- Custom template for Status -->
+          <template #status="data">
+            <span :class="getStatusClass(data.value.status)" class="px-3 py-1 rounded-full text-[10px] uppercase font-bold tracking-wider">
+              {{ getStatusLabel(data.value.status) }}
+            </span>
+          </template>
+
+          <!-- Custom template for Actions -->
+          <template #actions="data">
+            <div class="flex justify-end gap-3">
+              <button class="text-[#1a1208]/40 dark:text-[#faf8f5]/40 hover:text-[#9a6642] dark:hover:text-[#9a6642] transition-colors" title="Voir détails">
                 <Icon name="lucide:eye" class="w-4 h-4" />
               </button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+            </div>
+          </template>
+        </vue3-datatable>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, onMounted } from 'vue';
+import { useCommandeStore } from '~/stores/commande';
+import Vue3Datatable from '@bhplugin/vue3-datatable';
+import '@bhplugin/vue3-datatable/dist/style.css';
 
-definePageMeta({ layout: 'dashboard' })
-
-const search = ref('')
-const filterStatus = ref('')
-
-const orders = ref([
-  { id: 'CMD001', customer: 'Jean Dupont', date: '2026-04-20', amount: 89.99, status: 'Livrée' },
-  { id: 'CMD002', customer: 'Marie Martin', date: '2026-04-19', amount: 124.50, status: 'Confirmée' },
-  { id: 'CMD003', customer: 'Pierre Bernard', date: '2026-04-18', amount: 56.00, status: 'En attente' }
-])
-
-const pending = computed(() => orders.value.filter(o => o.status === 'En attente').length)
-const delivered = computed(() => orders.value.filter(o => o.status === 'Livrée').length)
-const totalRevenue = computed(() => orders.value.reduce((sum, o) => sum + o.amount, 0).toFixed(2))
-
-const filtered = computed(() => {
-  return orders.value.filter(o => {
-    const matchSearch = o.id.includes(search.value.toUpperCase()) || o.customer.toLowerCase().includes(search.value.toLowerCase())
-    const matchStatus = !filterStatus.value || o.status === filterStatus.value
-    return matchSearch && matchStatus
-  })
+definePageMeta({
+  layout: 'dashboard'
 })
 
-const statusClass = (status) => {
+const commandeStore = useCommandeStore();
+const search = ref('');
+
+const cols = [
+  { field: 'id', title: 'N° Commande' },
+  { field: 'total_amount', title: 'Total' },
+  { field: 'status', title: 'Statut' },
+  { field: 'created_at', title: 'Date' },
+  { field: 'actions', title: 'Actions', sort: false, headerClass: 'justify-end' },
+];
+
+onMounted(() => {
+  commandeStore.fetchCommandes();
+});
+
+const getStatusClass = (status) => {
   const classes = {
-    'En attente': 'bg-yellow-100 text-yellow-800',
-    'Confirmée': 'bg-blue-100 text-blue-800',
-    'Livrée': 'bg-green-100 text-green-800'
-  }
-  return classes[status] || 'bg-gray-100 text-gray-800'
-}
+    'pending': 'bg-yellow-100 text-yellow-800',
+    'paid': 'bg-green-100 text-green-800',
+    'shipped': 'bg-blue-100 text-blue-800',
+    'cancelled': 'bg-red-100 text-red-800'
+  };
+  return classes[status] || 'bg-gray-100 text-gray-800';
+};
 
-const updateStatus = (id, status) => {
-  const order = orders.value.find(o => o.id === id)
-  if (order) order.status = status
-}
-
-const viewOrder = (order) => {
-  alert(`Commande ${order.id} - ${order.customer} - ${order.amount}€`)
-}
+const getStatusLabel = (status) => {
+  const labels = {
+    'pending': 'En attente',
+    'paid': 'Payée',
+    'shipped': 'Expédiée',
+    'cancelled': 'Annulée'
+  };
+  return labels[status] || status;
+};
 </script>
+
+<style scoped>
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,600&family=Montserrat:wght@300;400;500;600;700&display=swap');
+.font-serif {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+}
+.font-montserrat {
+  font-family: 'Montserrat', sans-serif;
+}
+</style>
