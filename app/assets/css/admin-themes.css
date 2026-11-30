@@ -1,0 +1,156 @@
+/* =========================================================================
+   Admin Le Masculin : les deux palettes (clair et sombre).
+   Mêmes noms de jetons dans les deux thèmes ; admin.css n'utilise que ces noms.
+   Le thème est posé par le layout : <div class="ad" data-theme="light|dark">.
+   Tous les couples texte/fond ont été vérifiés (WCAG AA : 4,5:1 pour le texte, 3:1 pour les contours et pictos).
+
+   Couleurs de marque, communes aux deux thèmes :
+     brun #8C5A3A (boutons)  ·  brun profond #6B4226  ·  bronze #C28C65  ·  encre #1A1208  ·  ivoire #FAF8F5
+   ========================================================================= */
+
+/* ---------- Thème clair (menu « Ivoire ») ---------- */
+.ad,
+.ad[data-theme='light'] {
+  color-scheme: light;
+
+  /* Surfaces et texte */
+  --ad-bg: #FAF8F5;
+  --ad-page-bg: #FAF8F5;
+  --ad-surface: #FFFFFF;
+  --ad-surface-2: #F4EEE6;
+  --ad-field-bg: #FFFFFF;
+  --ad-hover-row: rgba(240, 232, 222, .45);
+  --ad-thumb-bg: #F0E8DE;
+  --ad-text: #1A1208;
+  --ad-muted: #4D4339;
+  --ad-placeholder: #6B5E50;
+  --ad-line: rgba(26, 18, 8, .1);
+  --ad-line-strong: rgba(26, 18, 8, .22);
+  --ad-field-line: #8A7868; /* contour des champs : 3,1:1 minimum sur carte, page et fond doux (WCAG 1.4.11) */
+  --ad-shadow: 0 10px 30px rgba(26, 18, 8, .05);
+  --ad-overlay: rgba(26, 18, 8, .55);
+  --ad-modal-shadow: 0 30px 80px rgba(26, 18, 8, .35);
+  --ad-top-bg: rgba(250, 248, 245, .92);
+  --ad-focus: #1A1208;
+
+  /* Actions */
+  --ad-primary: #8C5A3A;
+  --ad-primary-hover: #6B4226;
+  --ad-on-primary: #FFFFFF;
+  --ad-red-text: #6B4226;
+  --ad-red-script: #8C5A3A;
+  --ad-amber: #C28C65;
+  --ad-danger-text: #6B4226;
+  --ad-danger-line: rgba(107, 66, 38, .4);
+  --ad-chip-on-bg: #1A1208;
+  --ad-chip-on-text: #FFFFFF;
+  --ad-switch-off: #8A7868;
+  --ad-seg-bg: rgba(26, 18, 8, .06);
+
+  /* États */
+  --ad-ok-bg: #E3EBE5;
+  --ad-ok-text: #2E4A3A;
+  --ad-warn-bg: #FBE7CC;
+  --ad-warn-text: #7A4A0E;
+  --ad-off-bg: #F0E8DE;
+  --ad-off-text: #4A4038;
+  --ad-error-bg: #FBE3E6;
+  --ad-error-text: #7E0A1F;
+
+  /* Menu latéral : panneau blanc, pastille rouge sur la page active */
+  --ad-side-bg: #FFFFFF;
+  --ad-side-border: rgba(26, 18, 8, .08);
+  --ad-side-shadow: 0 26px 48px -30px rgba(26, 18, 8, .4);
+  --ad-side-blur: none;
+  --ad-side-text: #1A1410;
+  --ad-side-text-strong: #1A1208;
+  --ad-side-label: #6B5E50;
+  --ad-side-hover: rgba(26, 18, 8, .05);
+  --ad-side-active-bg: #8C5A3A;
+  --ad-side-active-text: #FFFFFF;
+  --ad-side-active-icon: #FFFFFF;
+  --ad-side-bar: transparent;
+  --ad-side-item-radius: 999px;
+  --ad-side-sub-line: rgba(26, 18, 8, .2);
+  --ad-side-sub-active-bg: #EFE9E0;
+  --ad-side-card-bg: #FAF8F5;
+  --ad-side-dash: rgba(26, 18, 8, .28);
+  --ad-side-script: #8C5A3A;
+  --ad-flyout-bg: #FFFFFF;
+
+  /* Téléphone : feuille « Plus » */
+  --ad-sheet-bg: #FAF8F5;
+  --ad-tile-bg: #FFFFFF;
+}
+
+/* ---------- Thème sombre (menu « Verre fumé ») ---------- */
+.ad[data-theme='dark'] {
+  color-scheme: dark;
+
+  --ad-bg: #0A0A0A;
+  --ad-page-bg:
+    radial-gradient(520px 520px at 4% 82%, rgba(107, 66, 38, .3), transparent 70%),
+    radial-gradient(560px 620px at 100% 38%, rgba(107, 66, 38, .35), transparent 70%),
+    #0A0A0A;
+  --ad-surface: #1A1410;
+  --ad-surface-2: #241c15;
+  --ad-field-bg: #120e0a;
+  --ad-hover-row: rgba(255, 255, 255, .04);
+  --ad-thumb-bg: #2E241B;
+  --ad-text: #ECE6DD;
+  --ad-muted: #A99C8E;
+  --ad-placeholder: #9A8B7B;
+  --ad-line: rgba(255, 255, 255, .1);
+  --ad-line-strong: rgba(255, 255, 255, .22);
+  --ad-field-line: #8b7a68; /* contour des champs : 3,2:1 minimum sur carte et fond doux (WCAG 1.4.11) */
+  --ad-shadow: 0 10px 30px rgba(0, 0, 0, .35);
+  --ad-overlay: rgba(0, 0, 0, .62);
+  --ad-modal-shadow: 0 30px 80px rgba(0, 0, 0, .6);
+  --ad-top-bg: rgba(10, 10, 10, .88);
+  --ad-focus: #FAF8F5;
+
+  --ad-primary: #8C5A3A;
+  --ad-primary-hover: #6B4226;
+  --ad-on-primary: #FFFFFF;
+  --ad-red-text: #E0A47C;
+  --ad-red-script: #E0A47C;
+  --ad-amber: #C28C65;
+  --ad-danger-text: #E0A47C;
+  --ad-danger-line: rgba(224, 164, 124, .45);
+  --ad-chip-on-bg: #ECE6DD;
+  --ad-chip-on-text: #1A1208;
+  --ad-switch-off: #8B7A68;
+  --ad-seg-bg: rgba(255, 255, 255, .07);
+
+  --ad-ok-bg: #1F3427;
+  --ad-ok-text: #A9DBA0;
+  --ad-warn-bg: #3A2A14;
+  --ad-warn-text: #F6C27F;
+  --ad-off-bg: #2E241B;
+  --ad-off-text: #C9CBC8;
+  --ad-error-bg: #3C1820;
+  --ad-error-text: #FFB3BF;
+
+  --ad-side-bg: linear-gradient(180deg, rgba(64, 52, 42, .62) 0%, rgba(24, 20, 16, .84) 100%);
+  --ad-side-border: rgba(255, 255, 255, .12);
+  --ad-side-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 30px 60px -30px rgba(0, 0, 0, .7);
+  --ad-side-blur: blur(22px);
+  --ad-side-text: rgba(236, 230, 221, .82);
+  --ad-side-text-strong: #FFFFFF;
+  --ad-side-label: rgba(236, 230, 221, .66);
+  --ad-side-hover: rgba(255, 255, 255, .07);
+  --ad-side-active-bg: rgba(255, 255, 255, .09);
+  --ad-side-active-text: #FFFFFF;
+  --ad-side-active-icon: #C28C65;
+  --ad-side-bar: #8C5A3A;
+  --ad-side-item-radius: 12px;
+  --ad-side-sub-line: rgba(255, 255, 255, .18);
+  --ad-side-sub-active-bg: rgba(255, 255, 255, .1);
+  --ad-side-card-bg: rgba(255, 255, 255, .07);
+  --ad-side-dash: rgba(255, 255, 255, .3);
+  --ad-side-script: #C28C65;
+  --ad-flyout-bg: rgba(28, 22, 17, .96);
+
+  --ad-sheet-bg: #1A1410;
+  --ad-tile-bg: #251D16;
+}

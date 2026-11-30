@@ -1,0 +1,56 @@
+/* ============================================================
+   Espacements verticaux : une seule règle pour tout le site public
+   Référence : le site Le Masculin utilise py-24 sur ses sections,
+   soit 6 rem × 14 px = 84 px en haut et 84 px en bas.
+   On reprend la même valeur sur grand écran, et on la réduit sur petit écran.
+
+     --space-section : vide en haut et en bas de CHAQUE section
+     --space-hero    : vide en haut et en bas du bandeau de titre d'une page
+     --space-head    : vide entre le titre d'une section et son contenu
+   Pour changer un espace partout, on ne modifie que ces 3 lignes.
+   ============================================================ */
+:root {
+  --space-section: clamp(48px, 6vw, 84px);
+  --space-hero: clamp(40px, 4.4vw, 64px);
+  --space-head: clamp(24px, 3.2vw, 40px);
+}
+
+/* Sections de l'accueil et des pages */
+body main .sx-section,
+body main .section,
+body main .sx-masculin,
+body main .final-cta,
+body main .section.reviews {
+  padding-block: var(--space-section);
+}
+
+/* Bandeau de titre en haut des pages */
+body main .page-hero,
+body main .page-hero-compact,
+body main .sx-cart-hero {
+  padding-block: var(--space-hero);
+}
+
+/* Première section sous un bandeau : plus serrée, car le bandeau a déjà son vide */
+body main .section-after-compact {
+  padding-top: calc(var(--space-section) * 0.55);
+  padding-bottom: var(--space-section);
+}
+
+/* Entre le titre d'une section et ce qu'elle contient */
+body main .sx-head {
+  margin-bottom: var(--space-head);
+}
+body main .service-filters {
+  margin-bottom: var(--space-head);
+}
+
+/* Deux blocs de même fond l'un sous l'autre (ex. « L'institut ») : un seul vide entre eux, pas deux */
+body main .section-after-compact + .sx-section {
+  padding-top: 0;
+}
+
+/* Dernier élément d'un cadre : pas de marge en plus, le cadre garde le même vide en haut et en bas */
+body main .principle-grid article > :last-child,
+body main .contact-form > :last-child,
+body main .empty-cart > :last-child { margin-bottom: 0; }

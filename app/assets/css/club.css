@@ -1,0 +1,33 @@
+/* Page « Le Club » : les listes de chiffres (seuils des badges, paliers de parrainage) dans les trois cartes de principes. */
+.club-points {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.club-points li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  border-top: 1px solid rgba(26, 18, 8, .12);
+  padding-top: 8px;
+  font-size: .95rem;
+}
+
+.club-points strong {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.club-more {
+  margin-top: 16px;
+}
+
+/* Titre de section centré (même rendu dans les deux sites). */
+.club-head {
+  margin-inline: auto;
+  text-align: center;
+}

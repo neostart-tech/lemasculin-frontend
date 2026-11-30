@@ -1,0 +1,36 @@
+/* ============================================================
+   Apparition des cadres (voir app/plugins/reveal.client.ts)
+   Trois réglages pour tout le site :
+     --reveal-duration : durée d'apparition d'un cadre
+     --reveal-step     : décalage entre deux cadres voisins, en millisecondes (nombre sans unité)
+     --reveal-distance : de combien le cadre monte en apparaissant
+   Rien n'est caché si la classe .reveal-on n'est pas sur <html>
+   (JavaScript coupé ou « réduire les animations » demandé).
+   ============================================================ */
+:root {
+  --reveal-duration: .7s;
+  --reveal-step: 120; /* en millisecondes, sans unité */
+  --reveal-distance: 24px;
+}
+
+@keyframes sab-reveal {
+  from { opacity: 0; transform: translateY(var(--reveal-distance)); }
+}
+
+html.reveal-on :is(
+  .sx-card, .sx-pack, .sx-commit-list > li, .sx-gallery-grid > li, .sx-institut-media > *, .sx-masculin-photos > li,
+  .reviews-grid > *, .product-card, .article-card, .featured-article, .service-showcase-card, .principle-grid > article,
+  .space-card, .contact-form, .contact-map, .rsv-shell, .auth-stage, .cart-item, .shop-cart-summary, .empty-cart
+):not(.is-revealed) {
+  opacity: 0;
+}
+
+html.reveal-on .is-revealed[data-reveal] {
+  animation: sab-reveal var(--reveal-duration) cubic-bezier(.22, .61, .36, 1) var(--reveal-delay, 0ms) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.reveal-on :is(.sx-card, .sx-pack, .sx-commit-list > li, .sx-gallery-grid > li, .sx-institut-media > *, .sx-masculin-photos > li,
+  .reviews-grid > *, .product-card, .article-card, .featured-article, .service-showcase-card, .principle-grid > article,
+  .space-card, .contact-form, .contact-map, .rsv-shell, .auth-stage, .cart-item, .shop-cart-summary, .empty-cart):not(.is-revealed) { opacity: 1; }
+}

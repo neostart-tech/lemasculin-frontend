@@ -1,0 +1,1 @@
+<script setup lang="ts">useSeoMeta({ title: 'Mentions légales' })</script><template><section class="page-hero page-hero-tall"><div class="container narrow"><p class="eyebrow">Informations</p><h1>Mentions légales</h1><p>Les informations légales officielles du Masculin seront publiées ici.</p></div></section></template>

@@ -1,0 +1,31 @@
+/* Mes adresses de livraison (Mon espace) et choix de réception au panier */
+
+.acc-address { align-items: flex-start; }
+.acc-address strong { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+/* Les actions passent sous l'adresse, sur une seule ligne quand la place le permet */
+.acc-address > .acc-item-side, .acc-address > .acc-address-confirm { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center; gap: 0 22px; }
+.acc-address > .acc-address-confirm { font-weight: 700; }
+button.acc-action { border: 0; background: none; padding: 0; cursor: pointer; font: inherit; font-weight: 750; text-align: left; }
+button.acc-action:disabled { opacity: .55; cursor: progress; }
+button.acc-action:focus-visible { outline: 3px solid var(--address-accent-soft, rgba(140, 90, 58, .32)); outline-offset: 2px; border-radius: 6px; }
+
+.acc-check { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; font-weight: 600; }
+.acc-check input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--address-accent, #8C5A3A); cursor: pointer; }
+.acc-form-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+#address-form:focus { outline: none; }
+
+/* Fenêtre « Finaliser votre sélection » : réception et adresse */
+.co-fieldset { display: grid; gap: 10px; margin: 20px 0 0; border: 0; padding: 0; min-width: 0; }
+.co-fieldset > legend { margin: 0 0 6px; padding: 0; font-weight: 800; }
+.co-option { display: flex; align-items: flex-start; gap: 12px; min-height: 52px; border: 1px solid rgba(22, 24, 27, .18); border-radius: 16px; padding: 12px 14px; cursor: pointer; }
+.co-option:has(input:checked) { border-color: var(--address-accent, #8C5A3A); box-shadow: 0 0 0 3px var(--address-accent-soft, rgba(140, 90, 58, .22)); }
+.co-option:has(input:focus-visible) { outline: 3px solid var(--address-accent-soft, rgba(140, 90, 58, .32)); outline-offset: 2px; }
+.co-option input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--address-accent, #8C5A3A); }
+.co-option > span { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.co-option small { color: #4d4a47; font-size: .9rem; }
+.co-note { margin: 12px 0 0; color: #4d4a47; font-size: .95rem; }
+.co-empty { display: grid; gap: 10px; margin: 12px 0 0; }
+.co-empty p { margin: 0; }
+.co-manage { margin: 10px 0 0; }
+.modal-actions .button[aria-disabled="true"] { opacity: .5; pointer-events: none; }
+.checkout-modal { max-height: calc(100dvh - 40px); overflow-y: auto; }
