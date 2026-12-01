@@ -1,111 +1,127 @@
-<template>
-  <div class="page-wrapper bg-[#1a1208] min-h-screen flex flex-col font-montserrat text-white overflow-x-hidden selection:bg-[#c6a47e] selection:text-[#1a1208]">
-    
-    <Breadcrumb title="Programme Privilège" pageName="Le Club" />
+<script setup lang="ts">
+import { clubConfig as club } from '~/data/club'
 
-    <main class="relative z-10 w-full max-w-[1200px] mx-auto px-6 lg:px-12 pb-32 pt-16">
-      
-      <!-- HERO HEADER -->
-      <section class="text-center mb-24" data-aos="fade-up">
-        <p class="text-[10px] uppercase tracking-[0.4em] text-[#c6a47e] mb-6 font-bold">La Fidélité Récompensée</p>
-        <h1 class="font-serif text-5xl md:text-7xl font-light italic text-white leading-tight tracking-tight">
-          Le Club <br><span class="text-[#c6a47e]">Le Masculin</span>
-        </h1>
-        <div class="w-px h-24 bg-[#c6a47e]/30 mx-auto mt-12"></div>
-      </section>
+// Le Club : le programme de fidélité. La page est la même dans Le Masculin et dans Sab Esthétique ; seuls les textes de `data/club.ts` changent.
+// Elle décrit ce que fait vraiment le site : le niveau Fidèle puis VIP selon les passages, le parrainage avec réductions par paliers,
+// les abonnements. Les chiffres (seuils, paliers) sont ceux réglés par le gérant ; tant qu'ils ne sont pas connus, la page décrit le principe sans nombre.
+const { program } = useClubProgram()
+const { packages } = usePublicPackages()
 
-      <!-- CONCEPT EXPLANATION -->
-      <section class="grid lg:grid-cols-2 gap-16 items-center mb-32">
-        <div data-aos="fade-right">
-          <h2 class="font-serif text-4xl italic mb-6">L'Excellence comme standard.</h2>
-          <p class="text-white/70 leading-relaxed mb-6 font-light">
-            Parce que votre fidélité mérite ce qu'il y a de mieux, nous avons conçu un programme privilège exclusif. Chaque passage au salon n'est plus seulement un moment de détente, c'est aussi un pas de plus vers des avantages uniques.
-          </p>
-          <p class="text-white/70 leading-relaxed font-light">
-            Le principe est simple : pour chaque tranche de 1 000 FCFA dépensée au salon, vous gagnez 1 Point VIP sur votre compte. Accumulez ces points à chacune de vos visites pour débloquer des soins gratuits et des services prestigieux.
-          </p>
-        </div>
-        <div class="bg-[#241a10] border border-[#c6a47e]/20 p-10 md:p-16 relative" data-aos="fade-left">
-          <Icon name="lucide:crown" class="absolute -top-8 -right-8 w-32 h-32 text-[#c6a47e]/10 rotate-12" />
-          <div class="text-center">
-            <span class="block text-6xl font-serif italic text-[#c6a47e] mb-4">1 000 FCFA</span>
-            <span class="block text-[10px] uppercase tracking-widest text-white/50 mb-4 font-bold">=</span>
-            <span class="block text-4xl font-serif text-white">1 Point VIP</span>
-          </div>
-        </div>
-      </section>
+const badges = computed(() => program.value.badges)
+const tiers = computed(() => program.value.tiers)
 
-      <!-- ADVANTAGES -->
-      <section class="mb-32">
-        <h3 class="text-center font-serif text-3xl italic mb-16 text-[#c6a47e]" data-aos="fade-up">Vos Avantages Exclusifs</h3>
-        <div class="grid md:grid-cols-3 gap-8">
-          <div class="p-8 border border-white/10 hover:border-[#c6a47e]/50 transition-colors bg-white/5 group" data-aos="fade-up" data-aos-delay="100">
-            <Icon name="lucide:gift" class="w-8 h-8 text-[#c6a47e] mb-6 group-hover:scale-110 transition-transform" />
-            <h4 class="text-xl font-bold uppercase tracking-wider mb-4">Soins Offerts</h4>
-            <p class="text-white/60 text-sm leading-relaxed">Échangez vos points cumulés contre des prestations gratuites : contours, soins du visage ou massages crâniens.</p>
-          </div>
-          <div class="p-8 border border-white/10 hover:border-[#c6a47e]/50 transition-colors bg-white/5 group" data-aos="fade-up" data-aos-delay="200">
-            <Icon name="lucide:calendar-check" class="w-8 h-8 text-[#c6a47e] mb-6 group-hover:scale-110 transition-transform" />
-            <h4 class="text-xl font-bold uppercase tracking-wider mb-4">Priorité Réservation</h4>
-            <p class="text-white/60 text-sm leading-relaxed">En tant que membre, bénéficiez de créneaux réservés même lors de nos périodes de forte affluence (week-ends et fêtes).</p>
-          </div>
-          <div class="p-8 border border-white/10 hover:border-[#c6a47e]/50 transition-colors bg-white/5 group" data-aos="fade-up" data-aos-delay="300">
-            <Icon name="lucide:glass-water" class="w-8 h-8 text-[#c6a47e] mb-6 group-hover:scale-110 transition-transform" />
-            <h4 class="text-xl font-bold uppercase tracking-wider mb-4">Accueil Premium</h4>
-            <p class="text-white/60 text-sm leading-relaxed">Boissons chaudes ou fraîches offertes à chaque visite, et invitations privées lors de la sortie de nouveaux produits.</p>
-          </div>
-        </div>
-      </section>
-
-      <!-- CTA -->
-      <section class="text-center" data-aos="zoom-in">
-        <div class="bg-[#c6a47e] text-[#1a1208] p-12 md:p-20 relative overflow-hidden">
-          <div class="relative z-10">
-            <h2 class="font-serif text-4xl italic mb-6">Prêt à rejoindre l'élite ?</h2>
-            <p class="text-[#1a1208]/80 max-w-lg mx-auto mb-10 font-medium">L'inscription au Club est gratuite. Demandez simplement la création de votre profil client lors de votre prochain passage au salon pour commencer à cumuler vos points.</p>
-            <NuxtLink to="/reservation" class="inline-flex items-center gap-4 bg-[#1a1208] text-white px-10 py-5 text-[10px] uppercase tracking-widest font-bold hover:bg-white hover:text-[#1a1208] transition-colors duration-300">
-              Prendre rendez-vous
-              <Icon name="lucide:arrow-right" class="w-4 h-4" />
-            </NuxtLink>
-          </div>
-        </div>
-      </section>
-
-    </main>
-  </div>
-</template>
-
-<script setup>
-import { onMounted } from 'vue'
-import AOS from 'aos'
-import 'aos/dist/aos.css'
-import Breadcrumb from '@/components/layout/Breadcrumb.vue'
-
-onMounted(() => {
-  if (process.client) {
-    AOS.init({
-      duration: 1000,
-      once: true,
-      easing: 'ease-out-cubic'
-    })
-  }
-})
-
-useHead({
-  title: 'Le Club VIP | Le Masculin',
-  meta: [
-    { name: 'description', content: "Rejoignez le programme privilège Le Masculin. Cumulez des points à chaque passage et profitez de soins offerts et d'avantages exclusifs." }
-  ]
+useSeoMeta({
+  title: 'Le Club',
+  description: `Le Club ${club.brand} : niveaux Fidèle et VIP selon vos passages, parrainage avec réductions par paliers, abonnements.`
 })
 </script>
 
-<style scoped>
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,600&family=Montserrat:wght@300;400;500;600;700&display=swap');
+<template>
+  <div>
+    <section class="page-hero page-hero-compact">
+      <div class="container page-hero-grid">
+        <div>
+          <p class="eyebrow">{{ club.eyebrow }}</p>
+          <h1>Le Club <em>{{ club.brand }}</em></h1>
+          <p>{{ club.lead }}</p>
+        </div>
+        <div class="page-hero-frame"><img class="page-hero-photo" :src="club.hero.src" :alt="club.hero.alt"></div>
+      </div>
+    </section>
 
-.font-serif {
-  font-family: 'Cormorant Garamond', Georgia, serif;
-}
-.font-montserrat {
-  font-family: 'Montserrat', sans-serif;
-}
-</style>
+    <section class="section section-after-compact">
+      <div class="container about-story-grid">
+        <div>
+          <p class="eyebrow">Programme privilège</p>
+          <h2>Plus vous venez, <em>plus vous montez.</em></h2>
+        </div>
+        <div>
+          <p v-for="paragraph in club.intro" :key="paragraph">{{ paragraph }}</p>
+          <p>
+            Votre niveau, vos parrainages et vos abonnements se retrouvent au même endroit :
+            <NuxtLink to="/mon-espace" class="text-link">Mon espace</NuxtLink>.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-soft">
+      <div class="container">
+        <div class="sx-head club-head">
+          <p class="eyebrow">Comment ça marche</p>
+          <h2>Trois façons <em>d’être récompensé</em></h2>
+        </div>
+
+        <div class="principle-grid">
+          <article>
+            <span>01</span>
+            <h3>Fidèle, puis VIP</h3>
+            <p>Chaque passage {{ club.atPlace }} compte. Votre niveau monte avec le nombre de passages et s’affiche dans votre espace.</p>
+            <ul v-if="badges" class="club-points" aria-label="Seuils des niveaux">
+              <li><span>Fidèle</span><strong>dès {{ badges.loyal_min_visits }} passages</strong></li>
+              <li><span>VIP</span><strong>dès {{ badges.vip_min_visits }} passages</strong></li>
+            </ul>
+            <p v-else class="club-more">Les seuils sont fixés par {{ club.thePlace }}.</p>
+          </article>
+
+          <article>
+            <span>02</span>
+            <h3>Parrainez, économisez</h3>
+            <p>Faites venir vos proches : chaque personne parrainée compte dès son premier passage et vous rapproche d’une réduction.</p>
+            <ul v-if="tiers.length" class="club-points" aria-label="Paliers de parrainage">
+              <li v-for="tier in tiers" :key="tier.referrals_required">
+                <span>{{ referralsLabel(tier.referrals_required) }}</span>
+                <strong>{{ discountLabel(tier) }} de réduction</strong>
+              </li>
+            </ul>
+            <p v-else class="club-more">Les paliers de réduction sont fixés par {{ club.thePlace }}.</p>
+          </article>
+
+          <article>
+            <span>03</span>
+            <h3>Abonnements</h3>
+            <p>Réservez plusieurs séances en une fois et profitez-en pendant toute la durée de validité de l’abonnement.</p>
+            <p v-if="packages.length" class="club-more"><a href="#abonnements" class="text-link">Voir les abonnements</a></p>
+            <p v-else class="club-more">Renseignez-vous {{ club.atPlace }} ou <NuxtLink to="/contact" class="text-link">contactez-nous</NuxtLink>.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section v-if="club.perks.length" class="section">
+      <div class="container">
+        <div class="sx-head club-head">
+          <p class="eyebrow">Les avantages</p>
+          <h2>{{ club.perksTitle }} <em>{{ club.perksAccent }}</em></h2>
+        </div>
+        <div class="principle-grid">
+          <article v-for="(item, index) in club.perks" :key="item.title">
+            <span>0{{ index + 1 }}</span>
+            <h3>{{ item.title }}</h3>
+            <p>{{ item.text }}</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <HomePackages />
+
+    <section class="section final-cta">
+      <img class="final-cta-bg" :src="club.closing.src" alt="" width="1320" height="486" loading="lazy">
+      <div class="container final-cta-inner">
+        <div>
+          <p class="eyebrow">Rejoindre le Club</p>
+          <h2>Prêt à rejoindre <em>le Club ?</em></h2>
+          <p>
+            L’inscription est gratuite. Créez votre compte en ligne, ou demandez la création de votre profil
+            lors de votre prochain passage {{ club.atPlace }}.
+          </p>
+        </div>
+        <NuxtLink to="/inscription" class="button button-primary button-animated">
+          <span>Créer mon compte</span>
+          <span aria-hidden="true">→</span>
+        </NuxtLink>
+      </div>
+    </section>
+  </div>
+</template>

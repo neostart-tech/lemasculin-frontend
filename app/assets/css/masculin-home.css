@@ -1,0 +1,119 @@
+/* ============================================================
+   Accueil Le Masculin (préfixe mh-)
+   Charte commune Sab / Masculin : le système (polices, tailles, espacements, grille) est celui de Sab,
+   les couleurs sont celles du Masculin (noir, brun, bronze).
+   Les tailles de titres viennent de typography.css, les espaces de spacing.css, la grille de grid.css.
+   Ce fichier est chargé en dernier.
+   ============================================================ */
+
+/* Bouton principal : brun dégradé (charte du Masculin) */
+.button-primary { background: linear-gradient(135deg, #8C5A3A, #7A4C2F); color: #fff; }
+.button-primary:hover { background: linear-gradient(135deg, #7A4C2F, #6B4226); }
+.button-primary:disabled { background: #8C5A3A; }
+
+/* Mots mis en valeur dans les titres : Bodoni Moda italique, bronze */
+.sx-head h2 em, .final-cta h2 em, .mh-about h2 em, .sx-cart-hero h1 em { color: #8C5A3A; }
+
+/* ---------- Héro : photo du salon sous un voile noir, texte centré ---------- */
+.mh-hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: center;
+  min-height: clamp(560px, 100svh, 820px);
+  margin-top: calc(-1 * var(--site-header-h, 85px));
+  padding: calc(var(--site-header-h, 85px) + 48px) 0 64px;
+  overflow: hidden;
+  background: #0A0A0A;
+  color: #FAF8F5;
+  text-align: center;
+}
+.mh-hero-img { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 38% 50%; }
+.mh-hero-veil {
+  position: absolute; z-index: -1; inset: 0;
+  background:
+    linear-gradient(180deg, rgba(10, 10, 10, .8) 0%, rgba(10, 10, 10, .5) 42%, rgba(10, 10, 10, .88) 100%),
+    radial-gradient(ellipse at 50% 45%, rgba(10, 10, 10, .4), transparent 70%);
+}
+.mh-hero-inner { display: grid; justify-items: center; }
+.mh-hero .eyebrow { margin-bottom: 18px; color: #C28C65; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
+.mh-hero h1 { max-width: 16ch; margin: 0 0 20px; color: #FAF8F5; text-wrap: balance; text-shadow: 0 2px 18px rgba(0, 0, 0, .45); }
+.mh-hero h1 em { display: block; color: #C28C65; font-family: var(--font-display); font-style: italic; font-weight: 500; }
+.mh-lead { max-width: 560px; margin: 0; color: rgba(250, 248, 245, .92); font-size: 1.12rem; text-wrap: pretty; text-shadow: 0 1px 2px rgba(0, 0, 0, .55); }
+.mh-facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; margin: 22px 0 0; padding: 0; list-style: none; color: #C6A47E; font-size: .82rem; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; }
+.mh-facts li + li::before { margin-right: 18px; color: #8C5A3A; content: '•'; }
+.mh-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 30px; }
+.mh-hero .button-ghost { border: 1px solid rgba(250, 248, 245, .5); background: rgba(10, 10, 10, .3); color: #FAF8F5; }
+.mh-hero .button-ghost:hover { border-color: #FAF8F5; background: rgba(250, 248, 245, .14); }
+
+/* ---------- À propos : photo à gauche (cadre fin bronze, coins arrondis), texte à droite ---------- */
+.mh-about-grid { display: grid; align-items: center; gap: var(--grid-gutter, 24px); grid-template-columns: repeat(12, minmax(0, 1fr)); }
+.mh-about-grid > figure { grid-column: 1 / span 6; }
+.mh-about-grid > div { grid-column: 8 / span 5; }
+.mh-frame { margin: 0; overflow: hidden; border: 1px solid rgba(194, 140, 101, .55); border-radius: 20px; background: #fff; padding: 8px; box-shadow: var(--shadow-soft); }
+.mh-frame img { width: 100%; height: auto; aspect-ratio: 4 / 4.4; border-radius: 13px; object-fit: cover; object-position: 38% 50%; }
+.mh-about p:not(.eyebrow) { color: #4D4339; }
+.mh-about .text-link { color: #6B4226; }
+
+/* ---------- Services : trois à gauche, photo ronde au centre, trois à droite ---------- */
+.mh-head-center { margin-inline: auto; text-align: center; }
+.mh-services-grid { display: grid; align-items: center; gap: var(--grid-gutter, 24px); grid-template-columns: repeat(12, minmax(0, 1fr)); }
+.mh-service-col { display: grid; gap: 30px; margin: 0; padding: 0; list-style: none; }
+.mh-service-col--left { grid-column: 1 / span 4; }
+.mh-service-photo { grid-column: 5 / span 4; }
+.mh-service-col--right { grid-column: 9 / span 4; }
+.mh-service-photo img { width: 100%; height: auto; aspect-ratio: 1; border: 1px solid rgba(194, 140, 101, .6); border-radius: 50%; background: #fff; padding: 8px; object-fit: cover; object-position: 40% 50%; box-shadow: var(--shadow); }
+.mh-service-col a { display: grid; gap: 6px; border-left: 2px solid rgba(194, 140, 101, .55); padding-left: 18px; transition: border-color .25s ease; }
+.mh-service-col a:hover, .mh-service-col a:focus-visible { border-left-color: #8C5A3A; }
+.mh-service-num { color: #8C5A3A; font-family: var(--font-display); font-size: 1rem; font-style: italic; }
+.mh-service-col strong { font-family: var(--font-display); font-size: 1.3rem; font-weight: 600; line-height: 1.15; }
+.mh-service-col a > span:last-child { color: #4D4339; font-size: .96rem; }
+.mh-services-more { margin: 36px 0 0; text-align: center; }
+.mh-services-more .text-link { color: #6B4226; }
+
+/* ---------- Engagements : fond brun-noir ---------- */
+body main .sx-commitments { background: #1A1208; color: #ECE6DD; }
+body main .sx-commitments .eyebrow { color: #C28C65; }
+body main .sx-commitments h2 { color: #FAF8F5; }
+body main .sx-commitments h2 em { color: #C28C65; }
+body main .sx-commitments .sx-commit-list li { border-top-color: rgba(194, 140, 101, .45); }
+body main .sx-commitments .sx-commit-number { color: #C28C65; }
+body main .sx-commitments .sx-commit-list h3 { color: #FAF8F5; }
+body main .sx-commitments .sx-commit-list p { color: #D9CFC2; }
+
+/* ---------- Téléphone : une seule colonne ---------- */
+@media (max-width: 900px) {
+  .mh-hero { min-height: 560px; padding-bottom: 48px; }
+  .mh-about-grid, .mh-services-grid { grid-template-columns: 1fr; }
+  .mh-about-grid > figure, .mh-about-grid > div,
+  .mh-service-col--left, .mh-service-photo, .mh-service-col--right { grid-column: 1 / -1; }
+  /* Médaillon centré, mais calé sur des colonnes entières de la grille (6 colonnes sur tablette, 10 sur téléphone) */
+  .mh-service-photo { order: -1; width: calc((100% - 11 * var(--grid-gutter)) / 12 * 6 + 5 * var(--grid-gutter)); margin-inline: auto; }
+  .mh-frame img { aspect-ratio: 4 / 3; }
+  .mh-hero h1 { max-width: none; }
+  .mh-actions .button { width: 100%; max-width: 360px; }
+}
+
+/* ---------- Mots en italique des titres de pages : bronze brun partout (les sections sombres gardent leur bronze clair) ---------- */
+main h1 em, main h2 em { color: #8C5A3A; font-family: var(--font-display); font-style: italic; font-weight: 500; }
+
+/* ---------- À propos : mission et vision sur deux colonnes (pas de case vide) ---------- */
+body main .mh-mission-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 900px) { body main .mh-mission-grid { grid-template-columns: 1fr; } }
+
+/* ---------- Contact : message d'attente (ni e-mail ni adresse réglés) : 6 colonnes de la grille ---------- */
+body main .contact-empty { display: grid; gap: 14px; justify-items: start; padding: 28px; border-radius: 20px; background: #fff; box-shadow: var(--shadow-soft); }
+body main .contact-empty p { margin: 0; color: #4D4339; }
+
+/* ---------- Journal sans article : le message occupe 6 colonnes de la grille, aligné à gauche comme le reste ---------- */
+body main .container:has(> .articles-empty) { display: grid; gap: var(--grid-gutter, 24px); grid-template-columns: repeat(12, minmax(0, 1fr)); }
+body main .container > .articles-empty { grid-column: 1 / span 6; width: auto; max-width: none; margin: 0; text-align: left; }
+@media (max-width: 900px) { body main .container > .articles-empty { grid-column: 1 / -1; } }
+
+/* ---------- Engagements : 4 cartes (2 sur tablette, 1 sur téléphone) ---------- */
+body main .sx-commit-list { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px var(--grid-gutter, 24px); }
+body main .sx-commitments .sx-commit-link { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; color: #C28C65; font-size: .82rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+body main .sx-commitments .sx-commit-link:hover, body main .sx-commitments .sx-commit-link:focus-visible { color: #FAF8F5; }
+@media (max-width: 1100px) { body main .sx-commit-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { body main .sx-commit-list { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .mh-service-photo { width: calc((100% - 11 * var(--grid-gutter)) / 12 * 10 + 9 * var(--grid-gutter)); } }

@@ -1,127 +1,246 @@
-<template>
-  <div class="min-h-screen bg-white font-sans">
-    <Breadcrumb title="Nous Trouver" pageName="Contact" />
-    
-    <!-- Contact Info & Form (Copied from ContactSection) -->
-    <section class="py-24 relative overflow-hidden">
-      <div class="container mx-auto px-6 lg:px-12">
-        <div class="grid lg:grid-cols-2 gap-16">
-          
-          <!-- Contact Info -->
-          <div data-aos="fade-right">
-            <span class="text-brown-500 text-[10px] uppercase tracking-[0.4em] font-black block mb-4">Contact</span>
-            <h2 class="text-4xl md:text-5xl font-light text-gray-900 uppercase tracking-tighter mb-8">Passez au salon</h2>
-            
-            <p class="text-gray-600 text-sm leading-relaxed mb-12 max-w-md">
-              Une question ? Envie de prendre rendez-vous ? N'hésitez pas à nous contacter ou à passer directement au salon pour découvrir notre univers.
-            </p>
-            
-            <div class="space-y-8">
-              <div class="flex items-start gap-6">
-                <div class="w-12 h-12 border border-gray-200 flex items-center justify-center text-brown-500 shrink-0">
-                  <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
-                </div>
-                <div>
-                  <h4 class="text-gray-900 font-bold uppercase tracking-widest mb-1 text-sm">Adresse</h4>
-                  <p class="text-gray-600 text-sm">Rue du Commerce, Immeuble Horizon, Lomé, Togo</p>
-                </div>
-              </div>
-              
-              <div class="flex items-start gap-6">
-                <div class="w-12 h-12 border border-gray-200 flex items-center justify-center text-brown-500 shrink-0">
-                  <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" /></svg>
-                </div>
-                <div>
-                  <h4 class="text-gray-900 font-bold uppercase tracking-widest mb-1 text-sm">Téléphone</h4>
-                  <p class="text-gray-600 text-sm">+228 90 00 00 00</p>
-                </div>
-              </div>
-              
-              <div class="flex items-start gap-6">
-                <div class="w-12 h-12 border border-gray-200 flex items-center justify-center text-brown-500 shrink-0">
-                  <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                </div>
-                <div>
-                  <h4 class="text-gray-900 font-bold uppercase tracking-widest mb-1 text-sm">Heures d'Ouverture</h4>
-                  <p class="text-gray-600 text-sm">Lun - Sam : 09:00 — 20:00<br/>Dimanche : Fermé</p>
-                </div>
-              </div>
-            </div>
-          </div>
-          
-          <!-- Contact Form -->
-          <div class="bg-gray-50 p-8 md:p-12 border border-gray-100" data-aos="fade-left">
-            <h3 class="text-2xl font-normal text-gray-900 uppercase tracking-tighter mb-8"> Écrivez-nous </h3>
-            <form class="space-y-6">
-              <div class="grid grid-cols-2 gap-6">
-                <div>
-                  <label class="block text-gray-500 text-[10px] uppercase tracking-widest mb-2">Prénom</label>
-                  <input type="text" class="w-full bg-white border border-gray-200 text-gray-900 px-4 py-3 focus:outline-none focus:border-brown-500 transition-colors" placeholder="John" />
-                </div>
-                <div>
-                  <label class="block text-gray-500 text-[10px] uppercase tracking-widest mb-2">Nom</label>
-                  <input type="text" class="w-full bg-white border border-gray-200 text-gray-900 px-4 py-3 focus:outline-none focus:border-brown-500 transition-colors" placeholder="Doe" />
-                </div>
-              </div>
-              <div>
-                <label class="block text-gray-500 text-[10px] uppercase tracking-widest mb-2">Email</label>
-                <input type="email" class="w-full bg-white border border-gray-200 text-gray-900 px-4 py-3 focus:outline-none focus:border-brown-500 transition-colors" placeholder="john@example.com" />
-              </div>
-              <div>
-                <label class="block text-gray-500 text-[10px] uppercase tracking-widest mb-2">Message</label>
-                <textarea rows="4" class="w-full bg-white border border-gray-200 text-gray-900 px-4 py-3 focus:outline-none focus:border-brown-500 transition-colors resize-none" placeholder="Votre message..."></textarea>
-              </div>
-              <button type="button" class="w-full bg-brown-500 text-white px-8 py-4 text-[11px] font-black tracking-[0.3em] uppercase transition-all hover:bg-brown-400">
-                Envoyer le Message
-              </button>
-            </form>
-          </div>
-          
-        </div>
-      </div>
-    </section>
+<script setup lang="ts">
+import type { MessageFormErrors } from '~/types/admin'
+import { MESSAGE_LIMITS } from '~/utils/messages'
 
-    <!-- Google Map Section -->
-    <section class="w-full h-[450px] mt-12 overflow-hidden shadow-inner transition-all duration-1000" data-aos="fade-up">
-      <iframe 
-        src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d15865.048593450977!2d1.22!3d6.13!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x102145326588f6a9%3A0x6b779a51d904797!2sLom%C3%A9%2C%20Togo!5e0!3m2!1sfr!2stg!4v1700000000000!5m2!1sfr!2stg" 
-        class="w-full h-full border-0" 
-        allowfullscreen="" 
-        loading="lazy" 
-        referrerpolicy="no-referrer-when-downgrade"
-      ></iframe>
-    </section>
-  </div>
-</template>
+const { address } = useSiteInfo()
+const { enabled, submit } = useContactMessages()
+// Client connecté : son nom, son adresse e-mail et son numéro sont déjà connus, on ne les lui redemande pas.
+const { known, name: accountName, email: accountEmail, phone: accountPhone, ready } = useAccountPrefill()
 
-<script setup>
-import { onMounted } from 'vue'
-import AOS from "aos"
-import "aos/dist/aos.css"
-import Breadcrumb from "@/components/layout/Breadcrumb.vue"
+const form = reactive({
+  nom: '',
+  email: '',
+  telephone: '',
+  sujet: '',
+  message: '',
+  website: ''
+})
+const errors = ref<MessageFormErrors>({})
+const failure = ref('')
+const sending = ref(false)
+const sent = ref('')
+const sentNote = ref<HTMLElement | null>(null)
+// « Écrire avec une autre adresse » : le client connecté peut quand même corriger ses coordonnées.
+const editIdentity = ref(false)
 
-onMounted(() => {
-  if (process.client) {
-    AOS.init({
-      duration: 1000,
-      once: true,
-      easing: "ease-out-cubic"
-    })
-  }
+function fillFromAccount() {
+  if (!known.value) return
+  if (!form.nom.trim()) form.nom = accountName.value
+  if (!form.email.trim()) form.email = accountEmail.value
+  if (!form.telephone.trim()) form.telephone = accountPhone.value
+}
+
+onMounted(async () => {
+  await ready()
+  fillFromAccount()
 })
 
-useHead({
-  title: 'Contact | Le Masculin',
-  bodyAttrs: { class: 'bg-white' }
+// La session peut arriver après l'affichage de la page : on remplit dès qu'on sait qui écrit.
+watch(known, fillFromAccount)
+
+// Une erreur disparaît dès que le champ est modifié.
+const FIELDS = [['nom', 'name'], ['email', 'email'], ['telephone', 'phone'], ['message', 'message']] as const
+for (const [model, key] of FIELDS) {
+  watch(() => form[model], () => {
+    if (errors.value[key]) errors.value = { ...errors.value, [key]: undefined }
+    if (!Object.values(errors.value).some(Boolean)) failure.value = ''
+  })
+}
+
+// La carte n'apparaît que si le gérant a saisi l'adresse du salon (Infos du site).
+const mapQuery = computed(() => encodeURIComponent(`Le Masculin ${address.value}`))
+const mapEmbedUrl = computed(() => `https://www.google.com/maps?q=${mapQuery.value}&output=embed`)
+const directionsUrl = computed(() => `https://www.google.com/maps/search/?api=1&query=${mapQuery.value}`)
+
+// Identité masquée tant que le client connecté ne demande pas à la changer, et que ses coordonnées sont complètes.
+const identityHidden = computed(() => known.value && !editIdentity.value && Boolean(form.nom.trim() && form.email.trim()))
+
+async function send() {
+  if (sending.value) return
+  failure.value = ''
+
+  sending.value = true
+  const result = await submit({
+    kind: 'contact',
+    name: form.nom,
+    email: form.email,
+    phone: form.telephone,
+    subject: form.sujet,
+    message: form.message
+  }, form.website)
+  sending.value = false
+
+  if (result.ok) {
+    sent.value = result.message
+    form.sujet = ''
+    form.message = ''
+    errors.value = {}
+    await nextTick()
+    sentNote.value?.focus()
+    return
+  }
+
+  errors.value = result.errors ?? {}
+  failure.value = result.message
+  // Une erreur sur un champ masqué (identité) : on l'affiche pour qu'elle puisse être corrigée.
+  if (errors.value.name || errors.value.email || errors.value.phone) editIdentity.value = true
+  await nextTick()
+  const first = (['name', 'email', 'phone', 'message'] as const).find(key => errors.value[key])
+  if (first) document.getElementById(`contact-${first}`)?.focus()
+}
+
+function writeAgain() {
+  sent.value = ''
+  failure.value = ''
+}
+
+useSeoMeta({
+  title: 'Contact',
+  description: 'Contactez et localisez Le Masculin à Lomé.'
 })
 </script>
 
-<style scoped>
-.font-title {
-  font-family: 'Montserrat', sans-serif;
-}
-</style>
+<template>
+  <div>
+    <section class="page-hero page-hero-compact">
+      <div class="container page-hero-grid">
+        <div>
+          <p class="eyebrow">Nous trouver</p>
+          <h1>Passez au <em>salon.</em></h1>
+          <p>
+            Une question ? Envie de prendre rendez-vous ? N’hésitez pas à nous contacter ou à passer directement
+            au salon pour découvrir notre univers.
+          </p>
+        </div>
 
+        <img
+          class="page-hero-photo"
+          src="/images/masculin/accueil-1320.webp"
+          alt="Le salon Le Masculin vu depuis l’accueil"
+        >
+      </div>
+    </section>
 
+    <section class="section section-after-compact">
+      <div class="container contact-main-grid">
+        <section v-if="enabled && sent" class="contact-form contact-sent" aria-labelledby="contact-sent-title">
+          <p class="eyebrow">Message envoyé</p>
+          <h2 id="contact-sent-title">Merci, c’est bien reçu.</h2>
+          <p ref="sentNote" class="contact-sent-note" role="status" tabindex="-1">{{ sent }}</p>
+          <div class="contact-sent-actions">
+            <NuxtLink to="/reservation" class="button button-primary">Prendre rendez-vous</NuxtLink>
+            <button type="button" class="button button-ghost" @click="writeAgain">Écrire un autre message</button>
+          </div>
+        </section>
 
+        <form v-else-if="enabled" class="contact-form" novalidate :aria-busy="sending" @submit.prevent="send">
+          <p class="eyebrow">Écrivez-nous</p>
+          <h2>Comment pouvons-nous vous aider ?</h2>
 
+          <p v-if="failure" class="form-message error-message" role="alert">{{ failure }}</p>
+
+          <p v-if="identityHidden" class="contact-who">
+            <span>Vous écrivez en tant que <strong>{{ form.nom }}</strong> ({{ form.email }}).</span>
+            <button type="button" class="contact-who-change" @click="editIdentity = true">Changer</button>
+          </p>
+
+          <div class="form-grid">
+            <label v-if="!identityHidden">
+              <span>Nom complet *</span>
+              <input
+                id="contact-name"
+                v-model="form.nom"
+                type="text"
+                autocomplete="name"
+                :maxlength="MESSAGE_LIMITS.name"
+                :aria-invalid="Boolean(errors.name)"
+                :aria-describedby="errors.name ? 'contact-name-error' : undefined"
+              >
+              <span v-if="errors.name" id="contact-name-error" class="review-error" role="alert">{{ errors.name }}</span>
+            </label>
+
+            <label v-if="!identityHidden">
+              <span>Adresse e-mail *</span>
+              <input
+                id="contact-email"
+                v-model="form.email"
+                type="email"
+                autocomplete="email"
+                :maxlength="MESSAGE_LIMITS.email"
+                :aria-invalid="Boolean(errors.email)"
+                :aria-describedby="errors.email ? 'contact-email-error' : undefined"
+              >
+              <span v-if="errors.email" id="contact-email-error" class="review-error" role="alert">{{ errors.email }}</span>
+            </label>
+
+            <label v-if="!identityHidden">
+              <span>Téléphone <small>(facultatif)</small></span>
+              <input
+                id="contact-phone"
+                v-model="form.telephone"
+                type="tel"
+                autocomplete="tel"
+                :maxlength="MESSAGE_LIMITS.phone"
+                :aria-invalid="Boolean(errors.phone)"
+                :aria-describedby="errors.phone ? 'contact-phone-error' : undefined"
+              >
+              <span v-if="errors.phone" id="contact-phone-error" class="review-error" role="alert">{{ errors.phone }}</span>
+            </label>
+
+            <label>
+              <span>Sujet <small>(facultatif)</small></span>
+              <input v-model="form.sujet" type="text" :maxlength="MESSAGE_LIMITS.subject">
+            </label>
+          </div>
+
+          <label>
+            <span>Message *</span>
+            <textarea
+              id="contact-message"
+              v-model="form.message"
+              rows="4"
+              :maxlength="MESSAGE_LIMITS.message"
+              :aria-invalid="Boolean(errors.message)"
+              :aria-describedby="errors.message ? 'contact-message-error' : undefined"
+            />
+            <span v-if="errors.message" id="contact-message-error" class="review-error" role="alert">{{ errors.message }}</span>
+          </label>
+
+          <div class="review-trap" aria-hidden="true">
+            <label>Ne pas remplir <input v-model="form.website" type="text" tabindex="-1" autocomplete="off"></label>
+          </div>
+
+          <button type="submit" class="button button-primary" :disabled="sending">
+            {{ sending ? 'Envoi…' : 'Envoyer le message' }}
+          </button>
+        </form>
+
+        <div v-if="address" class="contact-map">
+          <div class="map-card compact-map">
+            <iframe
+              :src="mapEmbedUrl"
+              title="Localisation du Masculin à Lomé"
+              loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade"
+              sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
+              allowfullscreen
+            />
+          </div>
+
+          <a :href="directionsUrl" target="_blank" rel="noopener noreferrer" class="button button-secondary">
+            Obtenir l’itinéraire
+          </a>
+        </div>
+
+        <div v-if="!enabled && !address" class="contact-empty">
+          <p class="eyebrow">Bientôt</p>
+          <p>
+            L’adresse du salon et le formulaire de contact seront ajoutés ici dès qu’ils seront renseignés.
+            En attendant, vous pouvez réserver en ligne.
+          </p>
+          <NuxtLink to="/reservation" class="button button-primary">Prendre rendez-vous</NuxtLink>
+        </div>
+      </div>
+    </section>
+  </div>
+</template>

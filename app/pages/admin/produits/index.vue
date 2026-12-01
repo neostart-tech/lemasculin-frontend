@@ -1,195 +1,334 @@
-<template>
-  <div class="space-y-8 font-montserrat">
-    <!-- Header -->
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-      <div>
-        <h1 class="text-4xl font-serif font-bold text-[#1a1208] dark:text-[#faf8f5] mb-2 italic transition-colors">Produits</h1>
-        <p class="text-[#1a1208]/60 dark:text-[#faf8f5]/60 text-sm transition-colors">Gérez votre catalogue de produits.</p>
-      </div>
-      <NuxtLink 
-        to="/admin/produits/nouveau"
-        class="bg-[#1a1208] dark:bg-[#faf8f5] text-white dark:text-[#1a1208] px-6 py-3 text-[10px] uppercase tracking-widest font-bold hover:bg-[#9a6642] dark:hover:bg-[#dcbfa6] transition-colors duration-300 flex items-center gap-2 rounded-lg"
-      >
-        <Icon name="lucide:plus" class="w-4 h-4" /> Ajouter Produit
-      </NuxtLink>
-    </div>
+<script setup lang="ts">
+import { useAdminApi } from '~/services/admin-api'
+import { productState } from '~/types/admin'
+import type { AdminProduct, Paginated, ProductAvailabilityFilter } from '~/types/admin'
 
-    <!-- Stats -->
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-      <div class="bg-white dark:bg-[#1a1410] border-l-4 border-[#9a6642] rounded-lg p-4 shadow-sm">
-        <p class="text-[#1a1208]/60 dark:text-[#faf8f5]/60 text-sm">Total Produits</p>
-        <p class="text-2xl font-bold text-[#9a6642]">{{ totalProducts }}</p>
-      </div>
-      <div class="bg-white dark:bg-[#1a1410] border-l-4 border-orange-500 rounded-lg p-4 shadow-sm">
-        <p class="text-[#1a1208]/60 dark:text-[#faf8f5]/60 text-sm">Stock Faible</p>
-        <p class="text-2xl font-bold text-orange-500">{{ lowStock }}</p>
-      </div>
-    </div>
+definePageMeta({ layout: 'admin' })
+useSeoMeta({ title: 'Produits' })
 
-    <!-- Content -->
-    <div class="bg-white dark:bg-[#1a1410] border border-[#e8ddd4] dark:border-[#9a6642]/20 rounded-xl shadow-sm overflow-hidden transition-colors">
-      <div class="p-6 border-b border-[#e8ddd4] dark:border-[#9a6642]/20 flex flex-col sm:flex-row sm:justify-between sm:items-center bg-[#faf8f5] dark:bg-[#0a0a0a] transition-colors gap-4">
-        <h2 class="text-lg font-serif font-bold text-[#1a1208] dark:text-[#faf8f5] italic">Tous les produits</h2>
-        <div class="flex gap-2">
-          <input v-model="search" type="text" placeholder="Rechercher..." class="px-4 py-2 border border-[#e8ddd4] dark:border-[#9a6642]/20 bg-white dark:bg-[#1a1410] text-sm focus:outline-none focus:border-[#9a6642] dark:focus:border-[#9a6642] text-[#1a1208] dark:text-[#faf8f5] transition-colors" />
-        </div>
-      </div>
-      
-      <!-- Table using Vue3Datatable -->
-      <div class="p-4">
-        <vue3-datatable
-          :rows="produitStore.produits"
-          :columns="cols"
-          :loading="produitStore.loading"
-          :search="search"
-          :sortable="true"
-          class="alt-pagination"
-        >
-          <!-- Custom template for Name -->
-          <template #name="data">
-            <div class="flex items-center gap-3">
-              <div v-if="data.value.image" class="w-10 h-10 rounded overflow-hidden flex-shrink-0 bg-gray-100">
-                <img :src="data.value.image" class="w-full h-full object-cover" />
-              </div>
-              <div class="flex flex-col">
-                <span class="font-bold">{{ data.value.name }}</span>
-                <span v-if="data.value.brand" class="text-[10px] text-[#1a1208]/50 dark:text-[#faf8f5]/50">{{ data.value.brand }}</span>
-              </div>
-            </div>
-          </template>
+const FALLBACK_IMAGE = '/images/boutique/flacon.svg'
+const PER_PAGE = 10
 
-          <!-- Custom template for SKU -->
-          <template #sku="data">
-            <span class="text-xs text-[#1a1208]/60 dark:text-[#faf8f5]/60">{{ data.value.sku || 'N/A' }}</span>
-          </template>
+const FILTERS: { id: ProductAvailabilityFilter; label: string }[] = [
+  { id: 'all', label: 'Tous' },
+  { id: 'visible', label: 'Affichés' },
+  { id: 'out', label: 'En rupture' },
+  { id: 'hidden', label: 'Masqués' }
+]
 
-          <!-- Custom template for Price -->
-          <template #price="data">
-            <span class="text-[#9a6642] font-bold">{{ data.value.price }} FCFA</span>
-          </template>
-          
-          <!-- Custom template for Stock -->
-          <template #stock="data">
-            <span :class="['px-2 py-1 rounded text-xs font-semibold', data.value.stock > 10 ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800']">
-              {{ data.value.stock }}
-            </span>
-          </template>
+const STATE_LABELS = {
+  available: { label: 'Disponible', class: 'ad-badge-ok' },
+  out: { label: 'En rupture', class: 'ad-badge-warn' },
+  hidden: { label: 'Masqué', class: 'ad-badge-off' }
+} as const
 
-          <!-- Custom template for Status -->
-          <template #status="data">
-            <span :class="['px-2 py-1 rounded text-[10px] uppercase tracking-wider font-bold', 
-              data.value.status === 'actif' ? 'bg-green-100 text-green-800' : 
-              data.value.status === 'rupture' ? 'bg-red-100 text-red-800' : 
-              'bg-gray-100 text-gray-800'
-            ]">
-              {{ data.value.status || 'Actif' }}
-            </span>
-          </template>
+const route = useRoute()
+const router = useRouter()
+const { user } = useAuth()
+const { products } = useAdminApi()
 
-          <!-- Custom template for Actions -->
-          <template #actions="data">
-            <div class="flex justify-end gap-3">
-              <NuxtLink :to="`/admin/produits/${data.value.id}`" class="text-[#1a1208]/40 dark:text-[#faf8f5]/40 hover:text-[#9a6642] dark:hover:text-[#9a6642] transition-colors" title="Modifier">
-                <Icon name="lucide:edit" class="w-4 h-4" />
-              </NuxtLink>
-              <button @click="deleteProduct(data.value.id)" class="text-[#1a1208]/40 dark:text-[#faf8f5]/40 hover:text-red-600 dark:hover:text-red-400 transition-colors" title="Supprimer">
-                <Icon name="lucide:trash-2" class="w-4 h-4" />
-              </button>
-            </div>
-          </template>
-        </vue3-datatable>
-      </div>
-    </div>
+// Message laissé par le formulaire après un enregistrement (affiché une seule fois).
+const flash = useState<string>('ad-flash', () => '')
+const notice = ref(flash.value)
+flash.value = ''
 
-    <!-- Modal removed since we use dedicated pages now -->
-  </div>
-</template>
+const canEdit = computed(() => user.value?.role === 'admin')
 
-<script setup>
-import { ref, onMounted, computed } from 'vue';
-import { useProduitStore } from '~/stores/produit';
-import { useCategorieProduitStore } from '~/stores/categorieProduit';
-import Vue3Datatable from '@bhplugin/vue3-datatable';
-import '@bhplugin/vue3-datatable/dist/style.css';
-import Swal from 'sweetalert2';
+function queryValue(value: unknown): string {
+  return typeof value === 'string' ? value : ''
+}
 
-definePageMeta({
-  layout: 'dashboard'
+const search = ref(queryValue(route.query.q))
+let pushedSearch = search.value
+let searchTimer: ReturnType<typeof setTimeout> | undefined
+
+const availability = computed<ProductAvailabilityFilter>(() => {
+  const value = queryValue(route.query.disponibilite)
+  return FILTERS.some(filter => filter.id === value) ? (value as ProductAvailabilityFilter) : 'all'
 })
+const page = computed(() => Math.max(1, Number(queryValue(route.query.page)) || 1))
 
-const produitStore = useProduitStore();
-const categorieStore = useCategorieProduitStore();
+const result = ref<Paginated<AdminProduct> | null>(null)
+const loading = ref(true)
+const errorMessage = ref('')
+const busyId = ref<number | null>(null)
 
-const search = ref('');
+function pushQuery(changes: Record<string, string>) {
+  const query: Record<string, string> = {}
 
-const cols = [
-  { field: 'name', title: 'Produit' },
-  { field: 'sku', title: 'SKU' },
-  { field: 'category', title: 'Catégorie' },
-  { field: 'price', title: 'Prix' },
-  { field: 'stock', title: 'Stock' },
-  { field: 'status', title: 'Statut' },
-  { field: 'actions', title: 'Actions', sort: false, headerClass: 'justify-end' },
-];
-
-onMounted(async () => {
-  await Promise.all([
-    produitStore.fetchProduits(),
-    categorieStore.fetchCategories()
-  ]);
-});
-
-const categories = computed(() => {
-  return categorieStore.categories.map(c => c.name || c);
-});
-
-const totalProducts = computed(() => produitStore.produits.length);
-const lowStock = computed(() => produitStore.produits.filter(p => p.stock <= 10).length);
-
-const deleteProduct = async (id) => {
-  const result = await Swal.fire({
-    title: 'Êtes-vous sûr ?',
-    text: "Vous ne pourrez pas revenir en arrière !",
-    icon: 'warning',
-    showCancelButton: true,
-    confirmButtonColor: '#9a6642',
-    cancelButtonColor: '#1a1208',
-    confirmButtonText: 'Oui, supprimer',
-    cancelButtonText: 'Annuler',
-    background: '#faf8f5',
-    color: '#1a1208'
-  });
-
-  if (result.isConfirmed) {
-    try {
-      await produitStore.deleteProduit(id);
-      Swal.fire({
-        title: 'Supprimé !',
-        text: 'Le produit a été supprimé avec succès.',
-        icon: 'success',
-        confirmButtonColor: '#9a6642',
-        background: '#faf8f5',
-        color: '#1a1208'
-      });
-    } catch(e) {
-      produitStore.produits = produitStore.produits.filter(p => p.id !== id);
+  for (const [key, value] of Object.entries({ ...route.query, ...changes })) {
+    if (typeof value === 'string' && value) {
+      query[key] = value
     }
   }
-};
+
+  router.replace({ query })
+}
+
+async function load() {
+  loading.value = true
+  errorMessage.value = ''
+
+  try {
+    result.value = await products.list({
+      search: queryValue(route.query.q),
+      availability: availability.value,
+      page: page.value,
+      per_page: PER_PAGE
+    })
+  } catch (error) {
+    errorMessage.value = errorText(error)
+  } finally {
+    loading.value = false
+  }
+}
+
+function setAvailability(value: ProductAvailabilityFilter) {
+  pushQuery({ disponibilite: value === 'all' ? '' : value, page: '' })
+}
+
+function goToPage(value: number) {
+  pushQuery({ page: value > 1 ? String(value) : '' })
+}
+
+watch(search, (value) => {
+  clearTimeout(searchTimer)
+  searchTimer = setTimeout(() => {
+    pushedSearch = value.trim()
+    pushQuery({ q: pushedSearch, page: '' })
+  }, 300)
+})
+
+watch(
+  () => route.query,
+  () => {
+    const fromUrl = queryValue(route.query.q)
+
+    if (fromUrl !== pushedSearch) {
+      pushedSearch = fromUrl
+      search.value = fromUrl
+    }
+
+    load()
+  },
+  { immediate: true }
+)
+
+onBeforeUnmount(() => clearTimeout(searchTimer))
+
+function replaceItem(updated: AdminProduct) {
+  if (!result.value) return
+  result.value = {
+    ...result.value,
+    data: result.value.data.map(item => (item.id === updated.id ? updated : item))
+  }
+}
+
+async function saveStock(product: AdminProduct, event: Event) {
+  const field = event.target as HTMLInputElement
+  const value = Number(field.value)
+
+  if (field.value.trim() === '' || !Number.isInteger(value) || value < 0) {
+    field.value = String(product.current_stock)
+    errorMessage.value = 'Le stock doit être un nombre entier égal ou supérieur à 0.'
+    return
+  }
+
+  if (value === product.current_stock) return
+
+  busyId.value = product.id
+  errorMessage.value = ''
+
+  try {
+    const updated = await products.updateStock(product.id, value)
+    replaceItem(updated)
+    notice.value = `Stock de « ${updated.name} » mis à jour : ${updated.current_stock}.`
+  } catch (error) {
+    field.value = String(product.current_stock)
+    errorMessage.value = errorText(error)
+  } finally {
+    busyId.value = null
+  }
+}
+
+async function toggleVisibility(product: AdminProduct) {
+  busyId.value = product.id
+  errorMessage.value = ''
+
+  try {
+    const updated = await products.update(product.id, { is_active: !product.is_active })
+    replaceItem(updated)
+    notice.value = updated.is_active
+      ? `« ${updated.name} » est de nouveau affiché sur le site.`
+      : `« ${updated.name} » est masqué : il n’apparaît plus sur le site.`
+  } catch (error) {
+    errorMessage.value = errorText(error)
+  } finally {
+    busyId.value = null
+  }
+}
+
+function stateOf(product: AdminProduct) {
+  return STATE_LABELS[productState(product)]
+}
 </script>
 
-<style scoped>
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,600&family=Montserrat:wght@300;400;500;600;700&display=swap');
-.font-serif {
-  font-family: 'Cormorant Garamond', Georgia, serif;
-}
-.font-montserrat {
-  font-family: 'Montserrat', sans-serif;
-}
-.fade-enter-active, .fade-leave-active {
-  transition: opacity 0.3s;
-}
-.fade-enter-from, .fade-leave-to {
-  opacity: 0;
-}
-</style>
+<template>
+  <div>
+    <header class="ad-head">
+      <div>
+        <p class="ad-eyebrow">Catalogue</p>
+        <h1 class="ad-title">Vos <em>produits.</em></h1>
+        <p class="ad-lead">Ajoutez vos produits, suivez le stock, masquez ce qui n’est pas disponible.</p>
+      </div>
+
+      <NuxtLink v-if="canEdit" :to="adminPath('/produits/nouveau')" class="ad-btn ad-btn-primary">
+        <AdminIcon name="plus" :size="18" />
+        Nouveau produit
+      </NuxtLink>
+    </header>
+
+    <p v-if="notice" class="ad-alert ad-alert-ok" role="status">{{ notice }}</p>
+    <p v-if="errorMessage" class="ad-alert ad-alert-error" role="alert">{{ errorMessage }}</p>
+
+    <section class="ad-card" aria-label="Liste des produits">
+      <div class="ad-toolbar">
+        <div class="ad-search">
+          <AdminIcon name="search" :size="18" />
+          <input
+            v-model="search"
+            type="search"
+            class="ad-input"
+            placeholder="Rechercher un produit"
+            aria-label="Rechercher un produit"
+          >
+        </div>
+
+        <div class="ad-chips" role="group" aria-label="Filtrer par état">
+          <button
+            v-for="filter in FILTERS"
+            :key="filter.id"
+            type="button"
+            class="ad-chip"
+            :class="{ 'is-active': availability === filter.id }"
+            :aria-pressed="availability === filter.id"
+            @click="setAvailability(filter.id)"
+          >
+            {{ filter.label }}
+          </button>
+        </div>
+      </div>
+
+      <p v-if="loading && !result" class="ad-loading">Chargement des produits…</p>
+
+      <div v-else-if="result && result.data.length === 0" class="ad-empty">
+        <h2>Aucun produit à afficher.</h2>
+        <p v-if="search || availability !== 'all'">
+          Aucun produit ne correspond à cette recherche. Essayez d’autres mots ou retirez un filtre.
+        </p>
+        <p v-else>La boutique est vide pour le moment.</p>
+        <NuxtLink v-if="canEdit && !search && availability === 'all'" :to="adminPath('/produits/nouveau')" class="ad-btn ad-btn-primary">
+          <AdminIcon name="plus" :size="18" />
+          Ajouter le premier produit
+        </NuxtLink>
+      </div>
+
+      <template v-else-if="result">
+        <div class="ad-table-wrap">
+          <table class="ad-table">
+            <thead>
+              <tr>
+                <th scope="col">Produit</th>
+                <th scope="col">Prix</th>
+                <th scope="col">Stock</th>
+                <th scope="col">État</th>
+                <th v-if="canEdit" scope="col" class="ad-right">Actions</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <tr v-for="product in result.data" :key="product.id">
+                <td class="ad-cell-full">
+                  <div class="ad-prod">
+                    <img class="ad-thumb" :src="product.image || FALLBACK_IMAGE" alt="" width="52" height="52" loading="lazy">
+                    <div>
+                      <strong>{{ product.name }}</strong>
+                      <small>{{ product.category || 'Sans catégorie' }} · {{ product.sku }}</small>
+                    </div>
+                  </div>
+                </td>
+
+                <td data-label="Prix">{{ formatFcfa(product.unit_price) }}</td>
+
+                <td data-label="Stock">
+                  <span class="ad-stock">
+                    <input
+                      class="ad-input"
+                      type="number"
+                      min="0"
+                      step="1"
+                      inputmode="numeric"
+                      :value="product.current_stock"
+                      :disabled="busyId === product.id"
+                      :aria-label="`Stock de ${product.name}`"
+                      @change="saveStock(product, $event)"
+                      @keydown.enter="($event.target as HTMLInputElement).blur()"
+                    >
+                  </span>
+                </td>
+
+                <td data-label="État">
+                  <span class="ad-badge" :class="stateOf(product).class">{{ stateOf(product).label }}</span>
+                </td>
+
+                <td v-if="canEdit" class="ad-cell-full ad-right">
+                  <div class="ad-actions">
+                    <NuxtLink :to="adminPath(`/produits/${product.id}`)" class="ad-btn ad-btn-secondary ad-btn-sm">
+                      <AdminIcon name="edit" :size="16" />
+                      Modifier
+                    </NuxtLink>
+                    <button
+                      type="button"
+                      class="ad-btn ad-btn-secondary ad-btn-sm"
+                      :disabled="busyId === product.id"
+                      @click="toggleVisibility(product)"
+                    >
+                      <AdminIcon :name="product.is_active ? 'eyeoff' : 'eye'" :size="16" />
+                      {{ product.is_active ? 'Masquer' : 'Afficher' }}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="ad-pager">
+          <span>
+            Page {{ result.meta.current_page }} sur {{ result.meta.last_page }}
+            · {{ result.meta.total }} produit{{ result.meta.total > 1 ? 's' : '' }}
+          </span>
+
+          <div class="ad-pager-buttons">
+            <button
+              type="button"
+              class="ad-btn ad-btn-secondary ad-btn-sm"
+              :disabled="result.meta.current_page <= 1"
+              @click="goToPage(result.meta.current_page - 1)"
+            >
+              Précédent
+            </button>
+            <button
+              type="button"
+              class="ad-btn ad-btn-secondary ad-btn-sm"
+              :disabled="result.meta.current_page >= result.meta.last_page"
+              @click="goToPage(result.meta.current_page + 1)"
+            >
+              Suivant
+            </button>
+          </div>
+        </div>
+      </template>
+    </section>
+  </div>
+</template>

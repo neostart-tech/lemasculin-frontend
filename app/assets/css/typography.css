@@ -1,0 +1,85 @@
+/* ============================================================
+   Échelle typographique unique du site public
+   Une taille par rôle, la même sur toutes les pages :
+     - titre de page      (h1)
+     - titre de section   (h2 d'une section)
+     - titre de carte     (nom d'un soin, d'un produit, d'un article, titre d'un cadre…)
+     - petit titre        (« eyebrow », au-dessus des titres)
+   Pour changer une taille partout, on ne modifie que les 4 lignes ci-dessous.
+   ============================================================ */
+:root {
+  --t-page: clamp(2.3rem, 4.8vw, 4.1rem);
+  --t-section: clamp(2rem, 4vw, 3.3rem);
+  --t-card: clamp(1.55rem, 2.2vw, 2rem);
+  --t-eyebrow: 0.75rem;
+}
+
+/* 1. Titre de page */
+body main h1,
+body main .sx-hero h1,
+body main .sx-cart-hero h1,
+body main .page-hero h1,
+body main.sab-error h1 {
+  font-size: var(--t-page);
+  line-height: 1.04;
+}
+
+/* 2. Titre de section (tous les h2 qui ne sont pas des titres de carte) */
+body main h2 {
+  font-size: var(--t-section);
+  line-height: 1.08;
+}
+
+/* 3. Titre de carte : même taille quelle que soit la balise */
+body main .service-showcase-content h2,
+body main .product-card h2,
+body main .article-card h2,
+body main .featured-article h2,
+body main .booking-step h2,
+body main .rsv-title,
+body main .rsv-step-title,
+body main .booking-aside-content h2,
+body main .booking-service-required h3,
+body main .contact-form > h2,
+body main .sx-commit-list h3,
+body main .sx-pack h3,
+body main .cart-item h2,
+body main .shop-cart-summary h2,
+body main .section-after-compact article h3,
+body main .reading-cta h2,
+body main .acc-card > h2,
+.sab-login-prompt h2 {
+  font-size: var(--t-card);
+  line-height: 1.12;
+}
+
+/* Les règles d'origine du panier utilisent !important : on les suit pour rester cohérents */
+body main .empty-shop-cart h2 {
+  font-size: var(--t-card) !important;
+  line-height: 1.12 !important;
+}
+
+/* 4. Petit titre : 12 px partout (il faisait 20 px dans « Avis de clients ») */
+body main .eyebrow,
+body main .reviews .eyebrow,
+body main .reviews-head .eyebrow,
+body main .sab-error-eyebrow {
+  font-size: var(--t-eyebrow);
+  letter-spacing: 0.18em;
+  font-weight: 700;
+}
+
+/* 5. Sections : « Avis de clients » a son propre fond (blanc) ; l'espacement vient de spacing.css */
+body main .section.reviews {
+  background: #ffffff;
+}
+
+/* 6. Mini-panier de la boutique : « Retirer » est un texte (police du site, taille normale), seuls les symboles + et − gardent leur réglage de centrage */
+body main .mini-cart-actions .remove-line {
+  overflow: visible !important;
+  padding: 0 4px !important;
+  font-family: var(--font-ui) !important;
+  font-size: 0.9rem !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+}

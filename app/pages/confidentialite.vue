@@ -1,0 +1,1 @@
+<script setup lang="ts">useSeoMeta({ title: 'Politique de confidentialité' })</script><template><section class="page-hero page-hero-tall"><div class="container narrow"><p class="eyebrow">Confidentialité</p><h1>Vos données, votre confiance.</h1><p>Cette page présentera les règles applicables à la collecte et au traitement des données personnelles.</p></div></section></template>

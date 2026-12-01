@@ -1,111 +1,107 @@
-<template>
-  <div class="min-h-screen flex font-montserrat">
-    <!-- Image Gauche -->
-    <div class="hidden lg:block lg:w-1/2 relative bg-[#1a1208]">
-      <img src="/barbershop-image.jpg" alt="Barbershop" class="absolute inset-0 w-full h-full object-cover opacity-60" />
-      <div class="absolute inset-0 bg-gradient-to-t from-[#1a1208] to-transparent opacity-80"></div>
-      <div class="absolute bottom-12 left-12 right-12 text-white">
-        <h2 class="text-4xl md:text-5xl font-serif font-bold italic mb-4">L'Élégance<br/>au Quotidien.</h2>
-        <p class="text-base text-white/70">Réinitialisez votre mot de passe pour retrouver l'accès à votre espace.</p>
-      </div>
-      <NuxtLink to="/mon-compte" class="absolute top-8 left-8 text-white text-[10px] uppercase tracking-widest font-bold hover:text-[#9a6642] transition-colors flex items-center gap-2">
-        <Icon name="lucide:arrow-left" class="w-4 h-4" /> Retour à la connexion
-      </NuxtLink>
-    </div>
+<script setup lang="ts">
+definePageMeta({ layout: 'auth' })
 
-    <!-- Formulaire Droite -->
-    <div class="w-full lg:w-1/2 flex flex-col justify-center px-8 md:px-16 lg:px-24 bg-white relative">
-      <NuxtLink to="/mon-compte" class="lg:hidden absolute top-8 left-8 text-[#1a1208] text-[10px] uppercase tracking-widest font-bold hover:text-[#9a6642] transition-colors flex items-center gap-2">
-        <Icon name="lucide:arrow-left" class="w-4 h-4" /> Retour
-      </NuxtLink>
-      
-      <div class="max-w-md w-full mx-auto">
-        <h2 class="text-3xl font-serif font-bold text-[#1a1208] italic mb-2">Nouveau mot de passe</h2>
-        <p class="text-[#1a1208]/60 text-sm mb-12">Veuillez entrer votre nouveau mot de passe ci-dessous.</p>
-        
-        <div v-if="successMsg" class="p-4 bg-green-50 border border-green-200 text-green-800 text-sm mb-6 rounded-none text-center">
-          <p class="mb-4">{{ successMsg }}</p>
-          <NuxtLink to="/mon-compte" class="inline-block bg-[#1a1208] text-white px-6 py-3 text-[10px] uppercase tracking-widest font-bold hover:bg-[#9a6642] transition-colors">
-            Se connecter
-          </NuxtLink>
-        </div>
-        
-        <form v-else @submit.prevent="handleReset" class="space-y-6">
-          <div>
-            <label class="block text-[10px] uppercase tracking-widest font-bold text-[#1a1208] mb-2">Nouveau mot de passe</label>
-            <input 
-              v-model="password" 
-              type="password" 
-              required
-              class="w-full px-5 py-4 bg-[#faf8f5] border border-[#e8ddd4] focus:outline-none focus:border-[#9a6642] text-[#1a1208] transition-colors"
-              placeholder="••••••••"
-            />
-          </div>
-          
-          <button 
-            type="submit" 
-            :disabled="isLoading"
-            class="w-full py-4 bg-[#1a1208] text-white text-[10px] uppercase tracking-widest font-bold hover:bg-[#9a6642] transition-colors disabled:opacity-50 mt-4"
-          >
-            <span v-if="isLoading" class="flex items-center justify-center gap-2">
-              <Icon name="lucide:loader-2" class="w-4 h-4 animate-spin" /> Enregistrement...
-            </span>
-            <span v-else>Mettre à jour</span>
-          </button>
-        </form>
-      </div>
-    </div>
-  </div>
-</template>
-
-<script setup>
-import { ref, onMounted } from 'vue'
-import { useNuxtApp } from '#app'
-import { useRoute, useRouter } from 'vue-router'
-
-definePageMeta({
-  layout: false
-})
+import { AccountApiError, useAccountPublicApi } from '~/services/account-api'
+import { mapAccountApiErrors, validateReset } from '~/utils/account'
 
 const route = useRoute()
-const router = useRouter()
+const { resetPassword } = useAccountPublicApi()
 
-const password = ref('')
-const isLoading = ref(false)
-const successMsg = ref('')
+// Le lien reçu par e-mail porte l'adresse et le jeton : /reinitialiser-mot-de-passe?email=…&token=…
+const email = computed(() => String(Array.isArray(route.query.email) ? route.query.email[0] : route.query.email ?? '').trim())
+const token = computed(() => String(Array.isArray(route.query.token) ? route.query.token[0] : route.query.token ?? '').trim())
+const linkIsComplete = computed(() => Boolean(email.value && token.value))
 
-const token = ref('')
-const email = ref('')
+const form = reactive({ password: '', password_confirmation: '' })
+const errors = ref<Partial<Record<'password' | 'password_confirmation', string>>>({})
+const formError = ref('')
+const linkExpired = ref(false)
+const saving = ref(false)
+const done = ref(false)
 
-onMounted(() => {
-  if (route.query.token && route.query.email) {
-    token.value = route.query.token
-    email.value = route.query.email
-  } else {
-    // Si pas de token, on redirige
-    if (import.meta.client) {
-      router.push('/mon-compte')
-    }
-  }
-})
+async function submit() {
+  if (saving.value) return
+  formError.value = ''
+  linkExpired.value = false
+  errors.value = validateReset(form)
+  if (Object.keys(errors.value).length) return
 
-const handleReset = async () => {
-  isLoading.value = true
+  saving.value = true
   try {
-    const { $axios } = useNuxtApp()
-    await $axios.post('/auth/reset-password', { 
-      email: email.value,
-      token: token.value,
-      password: password.value
-    })
-    successMsg.value = "Votre mot de passe a été mis à jour avec succès."
-  } catch (e) {
-    if (import.meta.client) {
-      const toastr = (await import('toastr')).default
-      toastr.error(e.response?.data?.message || 'Lien invalide ou expiré.', 'Erreur')
+    await resetPassword({ email: email.value, token: token.value, password: form.password, password_confirmation: form.password_confirmation })
+    done.value = true
+  } catch (error) {
+    if (error instanceof AccountApiError && error.fieldErrors && Object.keys(error.fieldErrors).length) {
+      errors.value = mapAccountApiErrors(error.fieldErrors, ['password', 'password_confirmation'] as const)
+      // Une erreur sur l'adresse ou le jeton = lien périmé ou déjà utilisé.
+      if (!Object.keys(errors.value).length) linkExpired.value = true
+    } else if (error instanceof AccountApiError && error.status === 422) {
+      linkExpired.value = true
+    } else {
+      formError.value = error instanceof AccountApiError ? error.message : 'Le mot de passe n’a pas pu être changé. Réessayez dans un instant.'
     }
   } finally {
-    isLoading.value = false
+    saving.value = false
   }
 }
+
+useSeoMeta({
+  title: 'Nouveau mot de passe',
+  description: 'Choisissez un nouveau mot de passe pour votre compte Le Masculin.'
+})
 </script>
+
+<template>
+  <AuthStage :title="done ? 'Mot de passe changé' : (!linkIsComplete || linkExpired) ? 'Ce lien ne fonctionne plus' : 'Nouveau mot de passe'" :points="[]">
+    <template v-if="!done" #lead>
+      <template v-if="!linkIsComplete || linkExpired">
+        {{ linkIsComplete ? 'Il a déjà servi, ou il est trop ancien.' : 'Il est incomplet : copiez-le en entier depuis votre e-mail.' }}
+        Demandez-en un nouveau, il arrive en quelques instants.
+      </template>
+      <template v-else>
+        Compte : <strong>{{ email }}</strong>
+      </template>
+    </template>
+
+    <div v-if="done" class="login-form">
+      <p class="login-ok" role="status">Votre nouveau mot de passe est enregistré. Vous pouvez vous connecter.</p>
+      <div class="login-actions">
+        <NuxtLink to="/connexion" class="button button-primary login-primary-action">Se connecter</NuxtLink>
+      </div>
+    </div>
+
+    <div v-else-if="!linkIsComplete || linkExpired" class="login-form">
+      <div class="login-actions">
+        <NuxtLink to="/mot-de-passe-oublie" class="button button-primary login-primary-action">Demander un nouveau lien</NuxtLink>
+      </div>
+    </div>
+
+    <form v-else class="login-form" novalidate @submit.prevent="submit">
+      <AccountField
+        id="reset-password"
+        v-model="form.password"
+        label="Nouveau mot de passe"
+        name="password"
+        type="password"
+        autocomplete="new-password"
+        hint="8 caractères au moins."
+        :error="errors.password"
+      />
+      <AccountField
+        id="reset-password-confirmation"
+        v-model="form.password_confirmation"
+        label="Écrivez-le de nouveau"
+        name="password_confirmation"
+        type="password"
+        autocomplete="new-password"
+        :error="errors.password_confirmation"
+      />
+
+      <p v-if="formError" class="form-message error-message" role="alert">{{ formError }}</p>
+
+      <button type="submit" class="login-submit-button" :disabled="saving">
+        <span>{{ saving ? 'Enregistrement...' : 'Enregistrer le mot de passe' }}</span>
+      </button>
+    </form>
+  </AuthStage>
+</template>

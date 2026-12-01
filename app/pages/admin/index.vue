@@ -1,172 +1,278 @@
-<template>
-  <div class="space-y-8 min-w-0">
-    <!-- Header -->
-    <div>
-      <h1 class="text-4xl font-serif font-bold text-[#1a1208] dark:text-[#faf8f5] mb-2 italic">Tableau de Bord</h1>
-      <p class="text-[#1a1208]/60 dark:text-[#faf8f5]/60">Bienvenue dans votre espace d'administration</p>
-    </div>
+<script setup lang="ts">
+import { useAdminApi } from '~/services/admin-api'
+import { useAdminOrdersApi } from '~/services/order-api'
+import type { AdminMessage, AdminProduct, AdminReservation } from '~/types/admin'
+import { formatMessageDate, messageSnippet, unreadMessageCount } from '~/utils/messages'
+import { readSeenReviewId } from '~/composables/useReviewsSeen'
 
-    <div v-if="statStore.loading" class="flex justify-center p-12">
-      <Icon name="lucide:loader-2" class="w-8 h-8 animate-spin text-[#9a6642]" />
-    </div>
+definePageMeta({ layout: 'admin' })
+useSeoMeta({ title: 'Tableau de bord' })
 
-    <div v-else class="space-y-8 min-w-0">
-      <!-- Stats Grid -->
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        <div class="bg-white dark:bg-[#1a1410] rounded-xl shadow-sm p-6 border-l-4 border-[#9a6642] transition-colors">
-          <p class="text-[#1a1208]/60 dark:text-[#faf8f5]/60 text-sm">Commandes (Total)</p>
-          <p class="text-3xl font-bold text-[#1a1208] dark:text-[#faf8f5] mt-2">{{ statStore.stats.orders_count || 0 }}</p>
-        </div>
-        <div class="bg-white dark:bg-[#1a1410] rounded-xl shadow-sm p-6 border-l-4 border-[#1a1208] transition-colors">
-          <p class="text-[#1a1208]/60 dark:text-[#faf8f5]/60 text-sm">Revenus (Global)</p>
-          <p class="text-3xl font-bold text-[#1a1208] dark:text-[#faf8f5] mt-2">{{ statStore.stats.revenue || 0 }} FCFA</p>
-        </div>
-        <div class="bg-white dark:bg-[#1a1410] rounded-xl shadow-sm p-6 border-l-4 border-[#9a6642] transition-colors">
-          <p class="text-[#1a1208]/60 dark:text-[#faf8f5]/60 text-sm">Clients (Total)</p>
-          <p class="text-3xl font-bold text-[#1a1208] dark:text-[#faf8f5] mt-2">{{ statStore.stats.clients_count || 0 }}</p>
-        </div>
-        <div class="bg-white dark:bg-[#1a1410] rounded-xl shadow-sm p-6 border-l-4 border-[#1a1208] transition-colors">
-          <p class="text-[#1a1208]/60 dark:text-[#faf8f5]/60 text-sm">Réservations d'aujourd'hui</p>
-          <p class="text-3xl font-bold text-[#1a1208] dark:text-[#faf8f5] mt-2">{{ statStore.stats.today_reservations || 0 }}</p>
-        </div>
-        <div class="bg-white dark:bg-[#1a1410] rounded-xl shadow-sm p-6 border-l-4 border-[#9a6642] transition-colors">
-          <p class="text-[#1a1208]/60 dark:text-[#faf8f5]/60 text-sm">Revenus du jour</p>
-          <p class="text-3xl font-bold text-[#1a1208] dark:text-[#faf8f5] mt-2">{{ statStore.stats.today_revenue || 0 }} FCFA</p>
-        </div>
-        <div class="bg-white dark:bg-[#1a1410] rounded-xl shadow-sm p-6 border-l-4 border-[#1a1208] transition-colors">
-          <p class="text-[#1a1208]/60 dark:text-[#faf8f5]/60 text-sm">Produits en Catalogue</p>
-          <p class="text-3xl font-bold text-[#1a1208] dark:text-[#faf8f5] mt-2">{{ statStore.stats.products_count || 0 }}</p>
-        </div>
-      </div>
+const { products, reservations, reviews, articles, messages } = useAdminApi()
+const { user } = useAuth()
+const { list: listOrders } = useAdminOrdersApi()
 
-      <!-- Graph Section (Revenue Chart) -->
-      <div class="bg-white dark:bg-[#1a1410] rounded-xl shadow-sm p-6 overflow-hidden">
-        <h2 class="text-xl font-serif font-bold text-[#1a1208] dark:text-[#faf8f5] mb-8 italic">Revenus des 7 derniers jours</h2>
-        
-        <div class="h-64 flex items-end gap-3 sm:gap-6 mt-4">
-          <div v-if="!statStore.stats.revenue_chart" class="w-full h-full flex items-center justify-center text-[#1a1208]/40">
-            Chargement du graphique...
-          </div>
-          <div 
-            v-else 
-            v-for="day in statStore.stats.revenue_chart" 
-            :key="day.label" 
-            class="flex-1 flex flex-col items-center gap-3 group h-full justify-end"
-          >
-            <div class="relative w-full max-w-[60px] flex justify-center h-[200px] items-end">
-              <div 
-                class="w-full bg-[#e8ddd4] dark:bg-[#0a0a0a] rounded-t-md transition-all duration-700 ease-in-out group-hover:bg-[#9a6642]"
-                :style="{ height: maxRevenue > 0 ? `${(day.value / maxRevenue) * 100}%` : '5%' }"
-              >
-                <!-- Tooltip -->
-                <div class="absolute -top-10 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity bg-[#1a1208] dark:bg-[#faf8f5] text-white dark:text-[#1a1208] text-[10px] py-1.5 px-3 rounded shadow-lg whitespace-nowrap z-10 pointer-events-none font-bold">
-                  {{ day.value }} FCFA
-                  <!-- Petit triangle du tooltip -->
-                  <div class="absolute -bottom-1 left-1/2 -translate-x-1/2 w-2 h-2 bg-[#1a1208] dark:bg-[#faf8f5] rotate-45"></div>
-                </div>
-              </div>
-            </div>
-            <span class="text-[10px] text-[#1a1208]/60 dark:text-[#faf8f5]/60 uppercase font-bold tracking-widest">{{ day.label }}</span>
-          </div>
-        </div>
-      </div>
+const items = ref<AdminProduct[]>([])
+const loading = ref(true)
+const errorMessage = ref('')
 
-      <!-- Main Content -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <!-- Recent Orders -->
-        <div class="bg-white dark:bg-[#1a1410] rounded-xl shadow-sm p-6 overflow-hidden">
-          <div class="flex items-center justify-between mb-6">
-            <h2 class="text-xl font-serif font-bold text-[#1a1208] dark:text-[#faf8f5] italic">Commandes Récentes</h2>
-            <NuxtLink to="/admin/commandes" class="text-[#9a6642] hover:text-[#7a4e30] text-sm font-medium">
-              Voir tout →
-            </NuxtLink>
-          </div>
+const visible = computed(() => items.value.filter(item => item.is_active).length)
+const hidden = computed(() => items.value.filter(item => !item.is_active).length)
+const outOfStock = computed(() => items.value.filter(item => item.is_active && item.current_stock <= 0).length)
 
-          <div class="space-y-3 overflow-x-auto">
-            <div v-if="!statStore.stats.recent_orders || statStore.stats.recent_orders.length === 0" class="text-center text-[#1a1208]/50 py-4">
-              Aucune commande récente.
-            </div>
-            <div v-else v-for="order in statStore.stats.recent_orders" :key="order.id" class="flex items-center justify-between p-4 bg-[#faf8f5] dark:bg-[#0a0a0a] rounded-lg transition-colors min-w-[300px]">
-              <div>
-                <p class="text-[#1a1208] dark:text-[#faf8f5] font-medium">{{ order.user?.name || 'Client' }}</p>
-                <p class="text-[#1a1208]/60 dark:text-[#faf8f5]/60 text-sm">{{ order.reference || 'Aujourd\'hui' }}</p>
-              </div>
-              <div class="text-right">
-                <p class="text-[#1a1208] dark:text-[#faf8f5] font-bold">{{ order.total_price }} FCFA</p>
-                <span :class="['text-[10px] font-bold px-2 py-1 rounded-full uppercase tracking-wider', statusColor(order.status)]">
-                  {{ order.status }}
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
+// Rendez-vous : les demandes à traiter et la journée. Chargés à part, pour qu'une panne d'un côté ne cache pas l'autre.
+const pendingCount = ref(0)
+const todayItems = ref<AdminReservation[]>([])
+const loadingReservations = ref(true)
+const reservationsError = ref('')
 
-        <!-- Prochaines Réservations -->
-        <div class="bg-white dark:bg-[#1a1410] rounded-xl shadow-sm p-6 overflow-hidden">
-          <div class="flex items-center justify-between mb-6">
-            <h2 class="text-xl font-serif font-bold text-[#1a1208] dark:text-[#faf8f5] italic">Prochaines Réservations</h2>
-            <NuxtLink to="/admin/reservations" class="text-[#9a6642] hover:text-[#7a4e30] text-sm font-medium">
-              Voir tout →
-            </NuxtLink>
-          </div>
+const todayActive = computed(() => todayItems.value.filter(item => ACTIVE_STATUSES.includes(item.status)))
+const TODAY_LIMIT = 6
 
-          <div class="space-y-3 overflow-x-auto">
-            <div v-if="!statStore.stats.recent_reservations || statStore.stats.recent_reservations.length === 0" class="text-center text-[#1a1208]/50 py-4">
-              Aucune réservation à venir.
-            </div>
-            <div v-else v-for="res in statStore.stats.recent_reservations" :key="res.id" class="flex items-center justify-between p-4 bg-[#faf8f5] dark:bg-[#0a0a0a] rounded-lg transition-colors min-w-[300px]">
-              <div>
-                <p class="text-[#1a1208] dark:text-[#faf8f5] font-medium">{{ res.client?.first_name }} {{ res.client?.last_name }}</p>
-                <p class="text-[#1a1208]/60 dark:text-[#faf8f5]/60 text-sm">{{ res.service?.name }}</p>
-              </div>
-              <div class="text-right">
-                <p class="text-[#1a1208] dark:text-[#faf8f5] font-bold">{{ new Date(res.scheduled_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) }}</p>
-                <span :class="['text-[10px] font-bold px-2 py-1 rounded-full uppercase tracking-wider', statusColor(res.status)]">
-                  {{ res.status }}
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</template>
+async function loadReservations() {
+  try {
+    const today = todayIso()
+    // Équipe : les demandes du jour seulement (l'API ne donne rien d'autre à ce compte).
+    const [pending, day] = await Promise.all([
+      reservations.list({ status: 'pending', per_page: 1, ...(isAdmin.value ? {} : { from: today, to: today }) }),
+      reservations.list({ from: today, to: today, order: 'asc', per_page: 50 })
+    ])
+    pendingCount.value = pending.meta.total
+    todayItems.value = day.data
+  } catch (error) {
+    reservationsError.value = error instanceof Error ? error.message : 'Les rendez-vous ne peuvent pas être chargés.'
+  } finally {
+    loadingReservations.value = false
+  }
+}
 
-<script setup>
-import { onMounted, computed } from 'vue';
-import { useStatStore } from '~/stores/stat';
+async function loadProducts() {
+  try {
+    const response = await products.list({ per_page: 100 })
+    items.value = response.data
+  } catch (error) {
+    errorMessage.value = error instanceof Error ? error.message : 'Les chiffres ne peuvent pas être chargés.'
+  } finally {
+    loading.value = false
+  }
+}
 
-definePageMeta({
-  layout: 'dashboard'
-})
+// Commandes payées à préparer (l'employé : les siennes) et, pour le gérant, celles à attribuer. Chargées à part.
+const paidOrders = ref(0)
+const unassignedOrders = ref(0)
+const loadingOrders = ref(true)
+const ordersError = ref(false)
 
-const statStore = useStatStore();
+async function loadOrders() {
+  try {
+    const [paid, toAssign] = await Promise.all([
+      listOrders({ status: 'paid', per_page: 1 }),
+      isAdmin.value ? listOrders({ assignment: 'unassigned', per_page: 1 }) : Promise.resolve(null)
+    ])
+    paidOrders.value = paid.meta.total
+    unassignedOrders.value = toAssign?.meta.total ?? 0
+  } catch {
+    ordersError.value = true
+  } finally {
+    loadingOrders.value = false
+  }
+}
+
+// Avis : seulement pour le gérant. Chargés à part, une panne ici ne cache rien d'autre.
+const isAdmin = computed(() => user.value?.role === 'admin')
+const reviewTotal = ref(0)
+const newReviews = ref(0)
+const loadingReviews = ref(true)
+const reviewsError = ref(false)
+
+async function loadReviews() {
+  try {
+    const list = await reviews.list()
+    const seen = readSeenReviewId()
+    reviewTotal.value = list.length
+    newReviews.value = list.filter(review => review.id > seen).length
+  } catch {
+    reviewsError.value = true
+  } finally {
+    loadingReviews.value = false
+  }
+}
+
+// Conseils (articles) : publiés / brouillons. Même principe : chargés à part.
+const articleTotal = ref(0)
+const articleDrafts = ref(0)
+const loadingArticles = ref(true)
+const articlesError = ref(false)
+
+async function loadArticles() {
+  try {
+    const list = await articles.list()
+    articleTotal.value = list.length
+    articleDrafts.value = list.filter(article => article.status !== 'published').length
+  } catch {
+    articlesError.value = true
+  } finally {
+    loadingArticles.value = false
+  }
+}
+
+// Messages du site (contact, lettre d'information) : les plus récents et ceux qui attendent une réponse.
+const LAST_MESSAGES = 4
+const lastMessages = ref<AdminMessage[]>([])
+const newMessages = ref(0)
+const loadingMessages = ref(true)
+const messagesError = ref(false)
+
+async function loadMessages() {
+  try {
+    const list = await messages.list()
+    newMessages.value = unreadMessageCount(list)
+    lastMessages.value = list.slice(0, LAST_MESSAGES)
+  } catch {
+    messagesError.value = true
+  } finally {
+    loadingMessages.value = false
+  }
+}
 
 onMounted(() => {
-  statStore.fetchDashboardStats();
-});
-
-const maxRevenue = computed(() => {
-  if (!statStore.stats.revenue_chart) return 0;
-  const max = Math.max(...statStore.stats.revenue_chart.map(d => d.value));
-  return max === 0 ? 1 : max;
-});
-
-const statusColor = (status) => {
-  const colors = {
-    'paid': 'bg-green-100 text-green-800',
-    'shipped': 'bg-blue-100 text-blue-800',
-    'pending': 'bg-yellow-100 text-yellow-800',
-    'cancelled': 'bg-red-100 text-red-800'
+  void loadReservations()
+  void loadProducts()
+  void loadOrders()
+  if (isAdmin.value) {
+    void loadReviews()
+    void loadArticles()
+    void loadMessages()
   }
-  return colors[status] || 'bg-gray-100 text-gray-800'
-}
+  else loadingReviews.value = false
+})
 </script>
 
-<style scoped>
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,600&family=Montserrat:wght@300;400;500;600;700&display=swap');
-.font-serif {
-  font-family: 'Cormorant Garamond', Georgia, serif;
-}
-</style>
+<template>
+  <div>
+    <header class="ad-head">
+      <div>
+        <p class="ad-eyebrow">Tableau de bord</p>
+        <h1 class="ad-title">Ce qu’il y a <em>à faire.</em></h1>
+        <p class="ad-lead">Les demandes à traiter, la journée et la boutique.</p>
+      </div>
+      <NuxtLink :to="adminPath('/rendez-vous/nouveau')" class="ad-btn ad-btn-primary" title="Pour un client qui appelle, écrit sur WhatsApp ou passe au salon">
+        <AdminIcon name="plus" :size="18" />
+        Ajouter un rendez-vous
+      </NuxtLink>
+    </header>
+
+    <p v-if="reservationsError" class="ad-alert ad-alert-error" role="alert">{{ reservationsError }}</p>
+
+    <section aria-label="Rendez-vous" class="ad-stats">
+      <NuxtLink :to="adminPath('/rendez-vous?statut=pending&periode=all')" class="ad-card ad-stat" :class="{ 'is-alert': pendingCount > 0 }">
+        <span class="ad-stat-label">{{ isAdmin ? 'Demandes à traiter' : 'Demandes à traiter aujourd’hui' }}</span>
+        <span class="ad-stat-value">{{ loadingReservations ? '…' : reservationsError ? '—' : pendingCount }}</span>
+        <span class="ad-stat-note">{{ reservationsError ? 'Chiffre indisponible' : pendingCount > 0 ? 'Cliquez pour répondre' : 'Rien en attente' }}</span>
+      </NuxtLink>
+
+      <NuxtLink :to="adminPath('/rendez-vous?periode=today')" class="ad-card ad-stat">
+        <span class="ad-stat-label">Rendez-vous aujourd’hui</span>
+        <span class="ad-stat-value">{{ loadingReservations ? '…' : reservationsError ? '—' : todayActive.length }}</span>
+        <span class="ad-stat-note">{{ reservationsError ? 'Chiffre indisponible' : 'Confirmés ou en attente' }}</span>
+      </NuxtLink>
+
+      <NuxtLink v-if="isAdmin" :to="adminPath('/messages')" class="ad-card ad-stat" :class="{ 'is-alert': newMessages > 0 }">
+        <span class="ad-stat-label">Messages à lire</span>
+        <span class="ad-stat-value">{{ loadingMessages ? '…' : messagesError ? '—' : newMessages }}</span>
+        <span class="ad-stat-note">{{ messagesError ? 'Chiffre indisponible' : newMessages > 0 ? 'Cliquez pour lire' : 'Rien de nouveau' }}</span>
+      </NuxtLink>
+    </section>
+
+    <section v-if="isAdmin && !loadingMessages && !messagesError" class="ad-card ad-card-pad" aria-labelledby="ad-msgs-title">
+      <h2 id="ad-msgs-title" class="ad-card-title">
+        Derniers messages
+        <span v-if="newMessages > 0" class="ad-tag ad-tag-inline">{{ newMessages }} nouveau{{ newMessages > 1 ? 'x' : '' }}</span>
+      </h2>
+      <p v-if="!lastMessages.length" class="ad-hint">Aucun message pour l’instant. Ceux écrits depuis le site apparaîtront ici.</p>
+      <ul v-else class="ad-dash-msgs">
+        <li v-for="message in lastMessages" :key="message.id">
+          <NuxtLink :to="adminPath('/messages')" :aria-label="`Ouvrir les messages, dont celui de ${message.name || message.email}`">
+            <strong>
+              <span v-if="message.status === 'new'" class="ad-dash-dot" aria-hidden="true" />
+              {{ message.name || message.email }}
+            </strong>
+            <span class="ad-dash-snippet">{{ message.subject ? `${message.subject} — ` : '' }}{{ messageSnippet(message, 70) }}</span>
+            <span class="ad-dash-when">{{ formatMessageDate(message.created_at) }}</span>
+          </NuxtLink>
+        </li>
+      </ul>
+      <NuxtLink :to="adminPath('/messages')" class="ad-hint">Voir tous les messages</NuxtLink>
+    </section>
+
+    <section v-if="!loadingReservations && !reservationsError" class="ad-card ad-card-pad ad-dayplan" aria-labelledby="ad-today-title">
+      <h2 id="ad-today-title" class="ad-card-title">Aujourd’hui</h2>
+      <p v-if="!todayActive.length" class="ad-hint">Aucun rendez-vous prévu aujourd’hui.</p>
+      <ul v-else class="ad-todo">
+        <li v-for="item in todayActive.slice(0, TODAY_LIMIT)" :key="item.id">
+          <span>
+            <strong>{{ formatClock(splitScheduledAt(item.scheduled_at)?.time ?? '') }}</strong>
+            · {{ item.nom }} · {{ item.service_name }}
+          </span>
+          <span class="ad-actions-wrap">
+            <span class="ad-badge" :class="`ad-badge-${reservationStatusInfo(item.status).badge}`">
+              {{ reservationStatusInfo(item.status).label }}
+            </span>
+            <NuxtLink :to="adminPath(`/rendez-vous/${item.id}`)" :aria-label="`Ouvrir le rendez-vous de ${item.nom}`">Ouvrir</NuxtLink>
+          </span>
+        </li>
+      </ul>
+      <NuxtLink v-if="todayActive.length > TODAY_LIMIT" :to="adminPath('/rendez-vous?periode=today')" class="ad-hint">
+        Voir les {{ todayActive.length }} rendez-vous du jour
+      </NuxtLink>
+    </section>
+
+    <p v-if="errorMessage" class="ad-alert ad-alert-error" role="alert">{{ errorMessage }}</p>
+
+    <h2 class="ad-section-title">Boutique</h2>
+
+    <section aria-label="Boutique" class="ad-stats">
+      <NuxtLink :to="adminPath('/commandes?statut=paid')" class="ad-card ad-stat" :class="{ 'is-alert': paidOrders > 0 }">
+        <span class="ad-stat-label">Commandes à préparer</span>
+        <span class="ad-stat-value">{{ loadingOrders ? '…' : ordersError ? '—' : paidOrders }}</span>
+        <span class="ad-stat-note">{{ ordersError ? 'Chiffre indisponible' : isAdmin && unassignedOrders > 0 ? `${unassignedOrders} à attribuer à l’équipe` : paidOrders > 0 ? 'Payées par les clients' : 'Rien en attente' }}</span>
+      </NuxtLink>
+
+      <NuxtLink :to="adminPath('/produits?disponibilite=visible')" class="ad-card ad-stat">
+        <span class="ad-stat-label">Produits affichés</span>
+        <span class="ad-stat-value">{{ loading ? '…' : visible }}</span>
+        <span class="ad-stat-note">Affichés sur le site</span>
+      </NuxtLink>
+
+      <NuxtLink :to="adminPath('/produits?disponibilite=out')" class="ad-card ad-stat" :class="{ 'is-alert': outOfStock > 0 }">
+        <span class="ad-stat-label">En rupture</span>
+        <span class="ad-stat-value">{{ loading ? '…' : outOfStock }}</span>
+        <span class="ad-stat-note">Affichés mais sans stock</span>
+      </NuxtLink>
+
+      <NuxtLink :to="adminPath('/produits?disponibilite=hidden')" class="ad-card ad-stat">
+        <span class="ad-stat-label">Produits masqués</span>
+        <span class="ad-stat-value">{{ loading ? '…' : hidden }}</span>
+        <span class="ad-stat-note">Absents du site</span>
+      </NuxtLink>
+    </section>
+
+    <template v-if="isAdmin">
+      <h2 class="ad-section-title">Contenu du site</h2>
+
+      <section aria-label="Contenu du site" class="ad-stats">
+        <NuxtLink :to="adminPath('/conseils')" class="ad-card ad-stat">
+          <span class="ad-stat-label">Journal</span>
+          <span class="ad-stat-value">{{ loadingArticles ? '…' : articlesError ? '—' : articleTotal }}</span>
+          <span class="ad-stat-note">{{ articlesError ? 'Chiffre indisponible' : articleDrafts > 0 ? `${articleDrafts} brouillon${articleDrafts > 1 ? 's' : ''} à publier` : articleTotal > 0 ? 'Tout est publié' : 'Aucun article' }}</span>
+        </NuxtLink>
+
+        <NuxtLink :to="adminPath('/avis')" class="ad-card ad-stat" :class="{ 'is-alert': newReviews > 0 }">
+          <span class="ad-stat-label">Avis sur le site</span>
+          <span class="ad-stat-value">{{ loadingReviews ? '…' : reviewsError ? '—' : reviewTotal }}</span>
+          <span class="ad-stat-note">{{ reviewsError ? 'Chiffre indisponible' : newReviews > 0 ? `${newReviews} nouveau${newReviews > 1 ? 'x' : ''} à relire` : reviewTotal > 0 ? 'Rien de nouveau' : 'Aucun avis pour l’instant' }}</span>
+        </NuxtLink>
+      </section>
+    </template>
+  </div>
+</template>
