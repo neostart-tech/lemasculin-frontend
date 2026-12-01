@@ -1,4 +1,6 @@
 <script setup lang="ts">
+definePageMeta({ layout: 'auth' })
+
 import { AccountApiError, useAccountPublicApi } from '~/services/account-api'
 import { mapAccountApiErrors, validateReset } from '~/utils/account'
 

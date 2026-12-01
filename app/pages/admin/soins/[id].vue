@@ -23,7 +23,7 @@ useSeoMeta({ title: isNew ? 'Nouveau soin' : 'Modifier un soin' })
 
 // Seul le gérant crée et modifie les soins (l'équipe les consulte en lecture seule).
 if (user.value?.role !== 'admin') {
-  await navigateTo('/admin/soins')
+  await navigateTo(adminPath('/soins'))
 }
 
 const form = reactive({
@@ -229,7 +229,7 @@ async function submit() {
       ? `« ${saved.name} » a été ajouté à vos soins.`
       : `« ${saved.name} » a été enregistré.`
 
-    await router.push('/admin/soins')
+    await router.push(adminPath('/soins'))
   } catch (error) {
     if (error instanceof AdminApiError) {
       Object.assign(errors, error.fieldErrors)
@@ -268,7 +268,7 @@ async function removeService() {
   try {
     await services.remove(serviceId)
     flash.value = `« ${serviceName.value || 'Le soin'} » a été supprimé.`
-    await router.push('/admin/soins')
+    await router.push(adminPath('/soins'))
   } catch (error) {
     confirmDelete.value = false
     formError.value = errorText(error)
@@ -282,7 +282,7 @@ async function removeService() {
   <div>
     <header class="ad-head">
       <div>
-        <NuxtLink to="/admin/soins" class="ad-eyebrow">← Retour aux soins</NuxtLink>
+        <NuxtLink :to="adminPath('/soins')" class="ad-eyebrow">← Retour aux soins</NuxtLink>
         <h1 class="ad-title">
           <template v-if="isNew">Nouveau <em>soin.</em></template>
           <template v-else>Modifier <em>le soin.</em></template>
@@ -296,7 +296,7 @@ async function removeService() {
     <div v-else-if="loadFailed" class="ad-card ad-empty">
       <h2>Soin introuvable.</h2>
       <p>{{ formError || 'Ce soin n’existe pas ou a été supprimé.' }}</p>
-      <NuxtLink to="/admin/soins" class="ad-btn ad-btn-secondary">Retour à la liste</NuxtLink>
+      <NuxtLink :to="adminPath('/soins')" class="ad-btn ad-btn-secondary">Retour à la liste</NuxtLink>
     </div>
 
     <form v-else class="ad-form" novalidate @submit.prevent="submit">
@@ -479,7 +479,7 @@ async function removeService() {
         <button type="submit" class="ad-btn ad-btn-primary" :disabled="saving">
           {{ saving ? 'Enregistrement…' : isNew ? 'Ajouter le soin' : 'Enregistrer' }}
         </button>
-        <NuxtLink to="/admin/soins" class="ad-btn ad-btn-secondary">Annuler</NuxtLink>
+        <NuxtLink :to="adminPath('/soins')" class="ad-btn ad-btn-secondary">Annuler</NuxtLink>
         <button v-if="!isNew" type="button" class="ad-btn ad-btn-danger ad-spacer" @click="openDelete">
           <AdminIcon name="trash" :size="16" />
           Supprimer

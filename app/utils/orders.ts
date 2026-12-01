@@ -58,6 +58,15 @@ function record(payload: unknown): Record<string, unknown> | null {
   return raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : null
 }
 
+const readDay = (value: unknown): string | null => {
+  const day = text(value).slice(0, 10)
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : null
+}
+const readHour = (value: unknown): string | null => {
+  const hour = text(value).slice(0, 5)
+  return /^\d{2}:\d{2}$/.test(hour) ? hour : null
+}
+
 function normalizeLine(payload: unknown): OrderLine | null {
   const item = record(payload)
   if (!item) return null
@@ -97,7 +106,9 @@ export function normalizeOrder(payload: unknown): Order | null {
     total: item.total !== undefined ? num(item.total) : subtotal + fee,
     zone_name: text(item.zone_name) || null,
     delivery_delay: text(item.delivery_delay) || null,
-    delivery: reception === 'delivery' && delivery ? { address: text(delivery.address), recipient: text(delivery.recipient), phone: text(delivery.phone) } : null,
+    delivery: reception === 'delivery' && delivery
+      ? { address: text(delivery.address), recipient: text(delivery.recipient), phone: text(delivery.phone), date: readDay(delivery.date), time: readHour(delivery.time) }
+      : null,
     payment_method: (text(item.payment_method) || null) as PaymentMethodId | null,
     payment_url: text(item.payment_url) || null,
     client_id: Number.isInteger(clientId) && clientId > 0 ? clientId : null,
@@ -176,3 +187,50 @@ export function paymentTarget(url: string | null, orderId: number): { external: 
 
 /** Date du jour d'une commande (AAAA-MM-JJ) à partir de son horodatage. */
 export const orderDay = (order: Pick<Order, 'created_at'>): string => (order.created_at ?? '').slice(0, 10)
+
+/* ---------- Livraison : jour et heure souhaités ---------- */
+
+/** Heures proposées au client (heures pleines). Aucune règle n'a été donnée : à confirmer avec le salon. */
+export const DELIVERY_HOURS = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'] as const
+
+/** On peut choisir un jour jusqu'à 30 jours à l'avance. */
+export const DELIVERY_MAX_DAYS = 30
+
+/** AAAA-MM-JJ à l'heure locale (toISOString donnerait l'heure de Greenwich : un jour de décalage possible le soir). */
+export function localDay(date: Date = new Date()): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
+
+export function deliveryDayBounds(now: Date = new Date()): { min: string; max: string } {
+  const last = new Date(now.getFullYear(), now.getMonth(), now.getDate() + DELIVERY_MAX_DAYS)
+  return { min: localDay(now), max: localDay(last) }
+}
+
+export type DeliverySlotErrors = Partial<Record<'date' | 'time', string>>
+
+/** Contrôle du jour et de l'heure choisis (le serveur refait le même contrôle : ce n'est qu'un confort). */
+export function validateDeliverySlot(date: string, time: string, now: Date = new Date()): DeliverySlotErrors {
+  const errors: DeliverySlotErrors = {}
+  const { min, max } = deliveryDayBounds(now)
+
+  if (!date) errors.date = 'Choisissez le jour de livraison.'
+  else if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) errors.date = 'Ce jour n’est pas valide.'
+  else if (date < min) errors.date = 'Ce jour est déjà passé.'
+  else if (date > max) errors.date = `Choisissez un jour dans les ${DELIVERY_MAX_DAYS} prochains jours.`
+
+  if (!time) errors.time = 'Choisissez l’heure de livraison.'
+  else if (!(DELIVERY_HOURS as readonly string[]).includes(time)) errors.time = 'Cette heure n’est pas proposée.'
+  else if (!errors.date && date === min && time <= `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`) errors.time = 'Cette heure est déjà passée.'
+
+  return errors
+}
+
+/** « samedi 12 décembre à 10 h 00 » (vide si le client n'a rien choisi). */
+export function deliverySlotLabel(delivery: Pick<NonNullable<Order['delivery']>, 'date' | 'time'> | null): string {
+  if (!delivery?.date) return ''
+  const [year, month, day] = delivery.date.split('-').map(Number)
+  const label = new Date(year ?? 1970, (month ?? 1) - 1, day ?? 1).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+  if (!delivery.time) return label
+  const [hour, minute] = delivery.time.split(':')
+  return `${label} à ${Number(hour)} h ${minute}`
+}

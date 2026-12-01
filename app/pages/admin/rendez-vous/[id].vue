@@ -117,7 +117,7 @@ async function save(kind: 'status' | 'schedule' | 'note' | 'staff', patch: Param
     // Équipe : un rendez-vous déplacé vers un autre jour sort de sa liste, on la ramène à la liste du jour.
     if (!isAdmin.value && kind === 'schedule' && (splitScheduledAt(item.value.scheduled_at)?.date ?? '') !== todayIso()) {
       flash.value = `${message} Vous ne le verrez plus : les autres jours sont réservés au gérant.`
-      await navigateTo('/admin/rendez-vous')
+      await navigateTo(adminPath('/rendez-vous'))
       return
     }
 
@@ -220,7 +220,7 @@ async function saveNote() {
 
 <template>
   <div>
-    <NuxtLink to="/admin/rendez-vous" class="ad-back">
+    <NuxtLink :to="adminPath('/rendez-vous')" class="ad-back">
       <AdminIcon name="back" :size="16" />
       {{ isAdmin ? 'Tous les rendez-vous' : 'Les rendez-vous d’aujourd’hui' }}
     </NuxtLink>
@@ -230,13 +230,13 @@ async function saveNote() {
     <div v-else-if="restricted" class="ad-empty">
       <h2>Ce rendez-vous n’est pas d’aujourd’hui.</h2>
       <p>{{ STAFF_TODAY_ONLY_MESSAGE }}</p>
-      <NuxtLink to="/admin/rendez-vous" class="ad-btn ad-btn-primary">Voir les rendez-vous d’aujourd’hui</NuxtLink>
+      <NuxtLink :to="adminPath('/rendez-vous')" class="ad-btn ad-btn-primary">Voir les rendez-vous d’aujourd’hui</NuxtLink>
     </div>
 
     <div v-else-if="loadError || !item" class="ad-empty">
       <h2>Rendez-vous introuvable.</h2>
       <p>{{ loadError || 'Ce rendez-vous n’existe pas ou a été supprimé.' }}</p>
-      <NuxtLink to="/admin/rendez-vous" class="ad-btn ad-btn-primary">Retour aux rendez-vous</NuxtLink>
+      <NuxtLink :to="adminPath('/rendez-vous')" class="ad-btn ad-btn-primary">Retour aux rendez-vous</NuxtLink>
     </div>
 
     <template v-else>
@@ -250,7 +250,7 @@ async function saveNote() {
           </p>
         </div>
 
-        <NuxtLink v-if="canRecordVisit" :to="`/admin/passages/nouveau?rendez_vous=${item.id}`" class="ad-btn ad-btn-primary">
+        <NuxtLink v-if="canRecordVisit" :to="adminPath(`/passages/nouveau?rendez_vous=${item.id}`)" class="ad-btn ad-btn-primary">
           <AdminIcon name="receipt" :size="18" />
           Enregistrer le passage
         </NuxtLink>

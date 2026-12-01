@@ -140,12 +140,12 @@ async function submit() {
     if (hiddenForStaff.value) {
       // Équipe : un autre jour n'est pas visible pour elle, on revient à la liste du jour.
       flash.value = `${added} Vous ne le verrez pas dans votre liste : les autres jours sont réservés au gérant.`
-      await navigateTo('/admin/rendez-vous')
+      await navigateTo(adminPath('/rendez-vous'))
       return
     }
 
     flash.value = added
-    await navigateTo(created ? `/admin/rendez-vous/${created.id}` : '/admin/rendez-vous')
+    await navigateTo(created ? adminPath(`/rendez-vous/${created.id}`) : adminPath('/rendez-vous'))
   } catch (error) {
     if (error instanceof AdminApiError && Object.keys(error.fieldErrors).length) {
       for (const [field, messages] of Object.entries(error.fieldErrors)) {
@@ -164,7 +164,7 @@ async function submit() {
 
 <template>
   <div>
-    <NuxtLink to="/admin/rendez-vous/planning" class="ad-back">
+    <NuxtLink :to="adminPath('/rendez-vous/planning')" class="ad-back">
       <AdminIcon name="back" :size="16" />
       Retour au planning
     </NuxtLink>
@@ -296,7 +296,7 @@ async function submit() {
         <button type="submit" class="ad-btn ad-btn-primary" :disabled="saving">
           {{ saving ? 'Enregistrement…' : 'Ajouter le rendez-vous' }}
         </button>
-        <NuxtLink to="/admin/rendez-vous/planning" class="ad-btn ad-btn-secondary">Annuler</NuxtLink>
+        <NuxtLink :to="adminPath('/rendez-vous/planning')" class="ad-btn ad-btn-secondary">Annuler</NuxtLink>
       </div>
     </form>
   </div>

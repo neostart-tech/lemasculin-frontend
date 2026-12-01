@@ -101,7 +101,7 @@ async function submit() {
     await articles.create(input)
     flash.value = value.status === 'published' ? 'Article enregistré et affiché sur le site.' : 'Article enregistré, masqué sur le site.'
     allowLeave()
-    await router.push('/admin/conseils')
+    await router.push(adminPath('/conseils'))
   } catch (error) {
     if (error instanceof AdminApiError && error.status === 422 && Object.keys(error.fieldErrors).length > 0) {
       errors.value = mapArticleApiErrors(error.fieldErrors)
@@ -109,10 +109,10 @@ async function submit() {
       await focusFirstError()
     } else if (error instanceof AdminApiError && error.status === 413) {
       errors.value = { image: 'La photo est trop lourde pour le serveur. Choisissez une photo plus légère.' }
-      formError.value = 'Le article n’a pas été enregistré.'
+      formError.value = 'L’article n’a pas été enregistré.'
       await focusFirstError()
     } else {
-      formError.value = error instanceof Error ? error.message : 'Le article n’a pas pu être enregistré.'
+      formError.value = error instanceof Error ? error.message : 'L’article n’a pas pu être enregistré.'
     }
   } finally {
     saving.value = false
@@ -122,7 +122,7 @@ async function submit() {
 
 <template>
   <div>
-    <NuxtLink to="/admin/conseils" class="ad-back">
+    <NuxtLink :to="adminPath('/conseils')" class="ad-back">
       <AdminIcon name="back" :size="18" />
       Tous les articles
     </NuxtLink>
@@ -138,7 +138,7 @@ async function submit() {
     <div v-if="!isAdmin" class="ad-card ad-empty">
       <h2>Réservé au gérant</h2>
       <p>Seul le gérant peut écrire des articles.</p>
-      <NuxtLink to="/admin" class="ad-btn ad-btn-secondary">Retour au tableau de bord</NuxtLink>
+      <NuxtLink :to="adminPath()" class="ad-btn ad-btn-secondary">Retour au tableau de bord</NuxtLink>
     </div>
 
     <form v-else class="ad-new" novalidate :aria-busy="saving" @submit.prevent="submit">
@@ -150,14 +150,14 @@ async function submit() {
         <button type="submit" class="ad-btn ad-btn-primary" :disabled="saving">
           {{ saving ? 'Enregistrement…' : form.status === 'published' ? 'Enregistrer et afficher' : 'Enregistrer sans afficher' }}
         </button>
-        <NuxtLink to="/admin/conseils" class="ad-btn ad-btn-secondary">Annuler</NuxtLink>
+        <NuxtLink :to="adminPath('/conseils')" class="ad-btn ad-btn-secondary">Annuler</NuxtLink>
       </div>
     </form>
 
     <div v-if="leaveOpen" class="ad-modal-back" @click.self="stay">
       <div class="ad-modal" role="dialog" aria-modal="true" aria-labelledby="ad-leave-title">
         <h2 id="ad-leave-title">Quitter sans enregistrer ?</h2>
-        <p>Ce article n’est pas encore enregistré. Si vous quittez, il sera perdu.</p>
+        <p>Cet article n’est pas encore enregistré. Si vous quittez, il sera perdu.</p>
         <div class="ad-modal-actions">
           <button ref="stayButton" type="button" class="ad-btn ad-btn-secondary" @click="stay">Rester ici</button>
           <button type="button" class="ad-btn ad-btn-danger" @click="leaveAnyway">Quitter sans enregistrer</button>

@@ -25,6 +25,8 @@ withDefaults(defineProps<{
     <div class="auth-bg" aria-hidden="true" />
 
     <div class="container auth-container">
+      <NuxtLink to="/" class="auth-back">← Retour au site</NuxtLink>
+
       <div class="auth-stage">
         <div class="auth-side">
           <div class="auth-side-body">
@@ -49,11 +51,5 @@ withDefaults(defineProps<{
         </div>
       </div>
     </div>
-
-    <!-- Bas de page : la vague de la lumière LED, comme en bas de l'accueil, sur le pied de page sombre -->
-    <svg class="sx-wave auth-wave" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-      <path class="sx-wave-fill" d="M0,56 C120,22 230,70 370,44 C510,18 570,8 710,34 C850,60 930,72 1070,42 C1210,12 1330,30 1440,52 L1440,90 L0,90 Z" />
-      <path class="sx-wave-line" d="M0,56 C120,22 230,70 370,44 C510,18 570,8 710,34 C850,60 930,72 1070,42 C1210,12 1330,30 1440,52" />
-    </svg>
   </section>
 </template>

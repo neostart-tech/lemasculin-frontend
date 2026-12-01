@@ -165,7 +165,7 @@ async function submit() {
 
     flash.value = isNew ? `Le forfait « ${label} » est créé.` : `Le forfait « ${label} » est enregistré.`
     allowLeave()
-    await router.push('/admin/forfaits')
+    await router.push(adminPath('/forfaits'))
   } catch (error) {
     if (error instanceof AdminApiError && error.status === 422 && Object.keys(error.fieldErrors).length > 0) {
       errors.value = mapPackageApiErrors(error.fieldErrors)
@@ -182,7 +182,7 @@ async function submit() {
 
 <template>
   <div>
-    <NuxtLink to="/admin/forfaits" class="ad-back">
+    <NuxtLink :to="adminPath('/forfaits')" class="ad-back">
       <AdminIcon name="back" :size="18" />
       Tous les forfaits
     </NuxtLink>
@@ -202,7 +202,7 @@ async function submit() {
     <div v-if="!isAdmin" class="ad-card ad-empty">
       <h2>Réservé au gérant</h2>
       <p>Seul le gérant peut créer et modifier les forfaits.</p>
-      <NuxtLink to="/admin" class="ad-btn ad-btn-secondary">Retour au tableau de bord</NuxtLink>
+      <NuxtLink :to="adminPath()" class="ad-btn ad-btn-secondary">Retour au tableau de bord</NuxtLink>
     </div>
 
     <p v-else-if="loading" class="ad-loading">Chargement du forfait…</p>
@@ -210,7 +210,7 @@ async function submit() {
     <div v-else-if="loadFailed" class="ad-card ad-empty">
       <h2>Forfait introuvable.</h2>
       <p>{{ formError || 'Ce forfait n’existe pas ou a été supprimé.' }}</p>
-      <NuxtLink to="/admin/forfaits" class="ad-btn ad-btn-secondary">Retour à la liste</NuxtLink>
+      <NuxtLink :to="adminPath('/forfaits')" class="ad-btn ad-btn-secondary">Retour à la liste</NuxtLink>
     </div>
 
     <form v-else class="ad-new" novalidate :aria-busy="saving" @submit.prevent="submit">
@@ -253,7 +253,7 @@ async function submit() {
 
           <p v-if="serviceList.length === 0" class="ad-hint">
             Aucun soin n’existe encore.
-            <NuxtLink to="/admin/soins/nouveau">Créez d’abord un soin</NuxtLink>
+            <NuxtLink :to="adminPath('/soins/nouveau')">Créez d’abord un soin</NuxtLink>
             pour pouvoir l’ajouter à un forfait.
           </p>
 
@@ -363,7 +363,7 @@ async function submit() {
         <button type="submit" class="ad-btn ad-btn-primary" :disabled="saving">
           {{ saving ? 'Enregistrement…' : isNew ? 'Créer le forfait' : 'Enregistrer' }}
         </button>
-        <NuxtLink to="/admin/forfaits" class="ad-btn ad-btn-secondary">Annuler</NuxtLink>
+        <NuxtLink :to="adminPath('/forfaits')" class="ad-btn ad-btn-secondary">Annuler</NuxtLink>
       </div>
     </form>
 

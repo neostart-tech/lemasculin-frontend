@@ -241,7 +241,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
         </p>
       </div>
 
-      <NuxtLink to="/admin/passages/nouveau" class="ad-btn ad-btn-primary">
+      <NuxtLink :to="adminPath('/passages/nouveau')" class="ad-btn ad-btn-primary">
         <AdminIcon name="plus" :size="18" />
         Enregistrer un passage
       </NuxtLink>
@@ -270,7 +270,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
         <strong>Abonnements vendus</strong> sur cette période :
         {{ sales.count }}{{ sales.total !== null && sales.count > 0 ? ` · ${formatFcfa(sales.total)}` : '' }}
       </p>
-      <NuxtLink :to="`/admin/abonnements?etat=tous${clientFilter ? `&client=${clientFilter}` : ''}`" class="ad-btn ad-btn-secondary ad-btn-sm">Voir les abonnements</NuxtLink>
+      <NuxtLink :to="adminPath(`/abonnements?etat=tous${clientFilter ? `&client=${clientFilter}` : ''}`)" class="ad-btn ad-btn-secondary ad-btn-sm">Voir les abonnements</NuxtLink>
     </section>
 
     <section class="ad-card" aria-label="Liste des passages">
@@ -312,7 +312,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
       <div v-else-if="result && result.data.length === 0" class="ad-empty">
         <h2>Aucun passage à afficher.</h2>
         <p>{{ emptyText }}</p>
-        <NuxtLink to="/admin/passages/nouveau" class="ad-btn ad-btn-primary">
+        <NuxtLink :to="adminPath('/passages/nouveau')" class="ad-btn ad-btn-primary">
           <AdminIcon name="plus" :size="18" />
           Enregistrer un passage
         </NuxtLink>
@@ -337,7 +337,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
                 <td data-label="Date" class="ad-nowrap">{{ visit.visited_on === todayIso() ? 'Aujourd’hui' : formatShortDate(visit.visited_on) }}</td>
 
                 <td data-label="Client" class="ad-cell-full ad-two">
-                  <strong><NuxtLink :to="`/admin/clients/${visit.client_id}`">{{ visit.client_name }}</NuxtLink></strong>
+                  <strong><NuxtLink :to="adminPath(`/clients/${visit.client_id}`)">{{ visit.client_name }}</NuxtLink></strong>
                   <small>{{ visit.client_phone || '—' }}</small>
                 </td>
 
@@ -356,7 +356,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
                   <div class="ad-actions ad-actions-wrap">
                   <NuxtLink
                     v-if="!visit.subscription_id"
-                    :to="`/admin/factures/nouvelle?passage=${visit.id}`"
+                    :to="adminPath(`/factures/nouvelle?passage=${visit.id}`)"
                     class="ad-btn ad-btn-secondary ad-btn-sm"
                     :aria-label="`Faire la facture du passage de ${visit.client_name} du ${formatShortDate(visit.visited_on)}`"
                   >

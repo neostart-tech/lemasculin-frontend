@@ -126,7 +126,7 @@ export function mapInvoiceApiErrors(fieldErrors: Record<string, string[]>): Invo
   return result
 }
 
-const METHODS: PaymentMethodId[] = ['mixx', 'moov', 'card', 'cash']
+const METHODS: PaymentMethodId[] = ['mixx', 'moov', 'xpress', 'card', 'cash']
 
 function text(value: unknown): string {
   return typeof value === 'string' ? value.trim() : ''

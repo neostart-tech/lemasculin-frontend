@@ -109,7 +109,7 @@ async function submit() {
     const saved = isNew || tierId === null ? await referral.createTier(input) : await referral.updateTier(tierId, input)
     flash.value = isNew ? `Le palier « ${tierThreshold(saved)} » est créé.` : `Le palier « ${tierThreshold(saved)} » est enregistré.`
     allowLeave()
-    await router.push('/admin/parrainage')
+    await router.push(adminPath('/parrainage'))
   } catch (error) {
     if (error instanceof AdminApiError && error.status === 422 && Object.keys(error.fieldErrors).length > 0) {
       errors.value = mapTierApiErrors(error.fieldErrors)
@@ -126,7 +126,7 @@ async function submit() {
 
 <template>
   <div>
-    <NuxtLink to="/admin/parrainage" class="ad-back">
+    <NuxtLink :to="adminPath('/parrainage')" class="ad-back">
       <AdminIcon name="back" :size="18" />
       Tous les paliers
     </NuxtLink>
@@ -145,7 +145,7 @@ async function submit() {
     <div v-if="!isAdmin" class="ad-card ad-empty">
       <h2>Réservé au gérant</h2>
       <p>Seul le gérant peut créer et modifier les paliers.</p>
-      <NuxtLink to="/admin" class="ad-btn ad-btn-secondary">Retour au tableau de bord</NuxtLink>
+      <NuxtLink :to="adminPath()" class="ad-btn ad-btn-secondary">Retour au tableau de bord</NuxtLink>
     </div>
 
     <p v-else-if="loading" class="ad-loading">Chargement du palier…</p>
@@ -153,7 +153,7 @@ async function submit() {
     <div v-else-if="loadFailed" class="ad-card ad-empty">
       <h2>Palier introuvable.</h2>
       <p>{{ formError || 'Ce palier n’existe pas ou a été supprimé.' }}</p>
-      <NuxtLink to="/admin/parrainage" class="ad-btn ad-btn-secondary">Retour à la liste</NuxtLink>
+      <NuxtLink :to="adminPath('/parrainage')" class="ad-btn ad-btn-secondary">Retour à la liste</NuxtLink>
     </div>
 
     <form v-else class="ad-new" novalidate :aria-busy="saving" @submit.prevent="submit">
@@ -220,7 +220,7 @@ async function submit() {
         <button type="submit" class="ad-btn ad-btn-primary" :disabled="saving">
           {{ saving ? 'Enregistrement…' : isNew ? 'Créer le palier' : 'Enregistrer' }}
         </button>
-        <NuxtLink to="/admin/parrainage" class="ad-btn ad-btn-secondary">Annuler</NuxtLink>
+        <NuxtLink :to="adminPath('/parrainage')" class="ad-btn ad-btn-secondary">Annuler</NuxtLink>
       </div>
     </form>
 

@@ -201,7 +201,7 @@ async function move(service: AdminService, direction: -1 | 1) {
         <p v-else class="ad-lead">Les soins du salon. Seul le gérant peut les modifier.</p>
       </div>
 
-      <NuxtLink v-if="canEdit" to="/admin/soins/nouveau" class="ad-btn ad-btn-primary">
+      <NuxtLink v-if="canEdit" :to="adminPath('/soins/nouveau')" class="ad-btn ad-btn-primary">
         <AdminIcon name="plus" :size="18" />
         Nouveau soin
       </NuxtLink>
@@ -244,7 +244,7 @@ async function move(service: AdminService, direction: -1 | 1) {
         <h2>Aucun soin à afficher.</h2>
         <p v-if="hasFilter">Aucun soin ne correspond à cette recherche. Essayez d’autres mots ou retirez un filtre.</p>
         <p v-else>Aucun soin n’a encore été créé.</p>
-        <NuxtLink v-if="canEdit && !hasFilter" to="/admin/soins/nouveau" class="ad-btn ad-btn-primary">
+        <NuxtLink v-if="canEdit && !hasFilter" :to="adminPath('/soins/nouveau')" class="ad-btn ad-btn-primary">
           <AdminIcon name="plus" :size="18" />
           Créer le premier soin
         </NuxtLink>
@@ -326,7 +326,7 @@ async function move(service: AdminService, direction: -1 | 1) {
                         <AdminIcon name="chevron-down" :size="16" />
                       </button>
                     </span>
-                    <NuxtLink :to="`/admin/soins/${service.id}`" class="ad-btn ad-btn-secondary ad-btn-sm">
+                    <NuxtLink :to="adminPath(`/soins/${service.id}`)" class="ad-btn ad-btn-secondary ad-btn-sm">
                       <AdminIcon name="edit" :size="16" />
                       Modifier
                     </NuxtLink>

@@ -2,9 +2,11 @@ import { SERVICE_CATEGORIES } from '~/types/admin'
 import type {
   AdminClient,
   AdminClientInput,
+  AdminMessage,
   AdminInvoice,
   AdminInvoiceInput,
   AdminInvoicePayment,
+  MessageStatus,
   InvoiceListQuery,
   AdminPackage,
   AdminPackageInput,
@@ -58,6 +60,8 @@ import type { ClientBadgeSettings } from '~/types/admin'
 import type { AdminReferralTier, AdminReferralTierInput, ClientReferee, ClientReferral } from '~/types/admin'
 import { buildRewards, computeDiscount, normalizeReferral, normalizeTier, normalizeTiers, sortTiers, validateTierForm } from '~/utils/referral'
 import type { AdminArticle, AdminArticleInput } from '~/types/admin'
+import { readDemoMessages, writeDemoMessages } from '~/services/demo-messages'
+import { normalizeMessage, normalizeMessageList, sortMessages } from '~/utils/messages'
 import type { AdminReview } from '~/types/admin'
 import { normalizeReviewList } from '~/utils/reviews'
 import { normalizeUser, normalizeUserList, sameEmail, validateUserForm } from '~/utils/users'
@@ -87,8 +91,7 @@ import {
   DEMO_ORDERS_KEY,
   mockReferees,
   mockUsedTiers,
-  subscriptionUsage
-} from '~/services/demo-data'
+  subscriptionUsage, MOCK_PRODUCTS_KEY } from '~/services/demo-data'
 import type { MockClient, StoredSubscription } from '~/services/demo-data'
 import {
   mapArticleApiErrors,
@@ -179,9 +182,9 @@ export type AdminGalleryApi = {
 export type AdminArticlesApi = {
   /** Tous les articles, publiés ou brouillons. */
   list(): Promise<AdminArticle[]>
-  /** Renvoie null si le serveur ne renvoie pas le article créé. */
+  /** Renvoie null si le serveur ne renvoie pas l’article créé. */
   create(input: AdminArticleInput): Promise<AdminArticle | null>
-  /** Renvoie null si le serveur ne renvoie pas le article modifié. */
+  /** Renvoie null si le serveur ne renvoie pas l’article modifié. */
   update(id: number, patch: Partial<AdminArticleInput>): Promise<AdminArticle | null>
   remove(id: number): Promise<void>
 }
@@ -189,6 +192,14 @@ export type AdminArticlesApi = {
 export type AdminReviewsApi = {
   /** Tous les avis reçus, les plus récents d'abord. */
   list(): Promise<AdminReview[]>
+  remove(id: number): Promise<void>
+}
+
+export type AdminMessagesApi = {
+  /** Messages reçus, les plus récents d'abord. */
+  list(): Promise<AdminMessage[]>
+  /** « Nouveau », « Lu » ou « Répondu » : renvoie le message à jour. */
+  setStatus(id: number, status: MessageStatus): Promise<AdminMessage | null>
   remove(id: number): Promise<void>
 }
 
@@ -457,7 +468,7 @@ function createRealProductsApi(): AdminProductsApi {
 /* Active seulement avec NUXT_PUBLIC_ADMIN_MOCK=true.                          */
 /* -------------------------------------------------------------------------- */
 
-const MOCK_STORAGE_KEY = 'masc-admin-mock-products'
+const MOCK_STORAGE_KEY = MOCK_PRODUCTS_KEY
 
 // Aucun produit de démonstration : rien n'est inventé. Le gérant ajoute les produits du Masculin depuis la page Boutique de l'admin.
 const MOCK_SEED: AdminProduct[] = []
@@ -1037,7 +1048,7 @@ function createMockReservationsApi(): AdminReservationsApi {
   }
 
   /** Comptes de l'équipe (gérant et employés) : un rendez-vous peut être affecté à l'un d'eux. */
-  const staffMembers = () => readMock<AdminUser>(MOCK_USERS_KEY, MOCK_USERS_SEED)
+  const staffMembers = () => readMockUsers()
 
   /** Coiffeur à affecter : doit exister ; l’employé ne peut s'affecter que lui-même (ou retirer l'affectation). */
   function resolveStaff(staffId: number | null | undefined): { staff_id: number | null; staff_name: string | null } {
@@ -1617,7 +1628,7 @@ function createMockArticlesApi(): AdminArticlesApi {
 
       const items = read()
       const index = items.findIndex(item => item.id === id)
-      if (index === -1) throw new AdminApiError('Ce article n’existe pas ou a été supprimé.', 404)
+      if (index === -1) throw new AdminApiError('Cet article n’existe pas ou a été supprimé.', 404)
 
       const current = items[index] as AdminArticle
       const next: AdminArticle = {
@@ -1649,7 +1660,7 @@ function createMockArticlesApi(): AdminArticlesApi {
       await pause()
 
       const items = read()
-      if (!items.some(item => item.id === id)) throw new AdminApiError('Ce article n’existe pas ou a été supprimé.', 404)
+      if (!items.some(item => item.id === id)) throw new AdminApiError('Cet article n’existe pas ou a été supprimé.', 404)
       write(items.filter(item => item.id !== id))
     }
   }
@@ -1696,6 +1707,72 @@ function createMockReviewsApi(): AdminReviewsApi {
 }
 
 /* -------------------------------------------------------------------------- */
+/* Messages du site : version réelle (routes /admin/messages). Réservé au gérant (403 sinon). */
+/* -------------------------------------------------------------------------- */
+
+function createRealMessagesApi(): AdminMessagesApi {
+  const call = createCaller()
+
+  return {
+    async list() {
+      const payload = await call<unknown>('/admin/messages', { method: 'GET', query: { per_page: 100 } })
+      return sortMessages(normalizeMessageList(payload) ?? unreadable())
+    },
+
+    async setStatus(id, status) {
+      return normalizeMessage(await call<unknown>(`/admin/messages/${id}`, { method: 'PATCH', body: { status } }))
+    },
+
+    async remove(id) {
+      await call<unknown>(`/admin/messages/${id}`, { method: 'DELETE' })
+    }
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Messages du site : version démonstration (navigateur, aucune API). Départ : aucun message. */
+/* -------------------------------------------------------------------------- */
+
+function createMockMessagesApi(): AdminMessagesApi {
+  const { user: me } = useAuth()
+
+  // Comme le serveur : seul le gérant lit les messages des visiteurs.
+  function assertAdmin() {
+    if (me.value?.role !== 'admin') throw new AdminApiError('Seul le gérant peut lire les messages.', 403)
+  }
+
+  return {
+    async list() {
+      await pause()
+      assertAdmin()
+      return sortMessages(readDemoMessages())
+    },
+
+    async setStatus(id, status) {
+      await pause()
+      assertAdmin()
+
+      const items = readDemoMessages()
+      const current = items.find(item => item.id === id)
+      if (!current) throw new AdminApiError('Ce message n’existe pas ou a été supprimé.', 404)
+
+      const updated: AdminMessage = { ...current, status }
+      writeDemoMessages(items.map(item => (item.id === id ? updated : item)))
+      return updated
+    },
+
+    async remove(id) {
+      await pause()
+      assertAdmin()
+
+      const items = readDemoMessages()
+      if (!items.some(item => item.id === id)) throw new AdminApiError('Ce message n’existe pas ou a été supprimé.', 404)
+      writeDemoMessages(items.filter(item => item.id !== id))
+    }
+  }
+}
+
+/* -------------------------------------------------------------------------- */
 /* Utilisateurs : version réelle (routes /admin/users). Réservé au gérant (403 sinon). */
 /* -------------------------------------------------------------------------- */
 
@@ -1715,6 +1792,8 @@ function createRealUsersApi(): AdminUsersApi {
           name: input.name.trim(),
           email: input.email.trim(),
           role: input.role,
+          job_title: input.job_title.trim() || null,
+          service_ids: input.service_ids,
           password: input.password
         }
       })
@@ -1727,6 +1806,8 @@ function createRealUsersApi(): AdminUsersApi {
       if (patch.name !== undefined) body.name = patch.name.trim()
       if (patch.email !== undefined) body.email = patch.email.trim()
       if (patch.role !== undefined) body.role = patch.role
+      if (patch.job_title !== undefined) body.job_title = patch.job_title.trim() || null
+      if (patch.service_ids !== undefined) body.service_ids = patch.service_ids
       if (patch.password) body.password = patch.password
 
       const payload = await call<unknown>(`/admin/users/${id}`, { method: 'PATCH', body })
@@ -1747,28 +1828,40 @@ function createRealUsersApi(): AdminUsersApi {
 const MOCK_USERS_KEY = 'masc-admin-mock-users'
 
 const MOCK_USERS_SEED: AdminUser[] = [
-  { id: 1, name: 'Gérant', email: 'gerant@lemasculin.local', role: 'admin' },
-  { id: 2, name: 'Employé A', email: 'employee-a@lemasculin.local', role: 'employee' },
-  { id: 3, name: 'Employé B', email: 'employee-b@lemasculin.local', role: 'employee' }
+  { id: 1, name: 'Gérant', email: 'gerant@lemasculin.local', role: 'admin', job_title: '', service_ids: [] },
+  { id: 2, name: 'Employé A', email: 'employee-a@lemasculin.local', role: 'employee', job_title: 'Coiffeur', service_ids: [] },
+  { id: 3, name: 'Employé B', email: 'employee-b@lemasculin.local', role: 'employee', job_title: 'Barbier', service_ids: [] }
 ]
+
+/**
+ * Les comptes gardés dans le navigateur. Ceux d'une ancienne version peuvent manquer de `job_title` ou de `service_ids` :
+ * on les complète, sinon la page Équipe plantait (« Cannot read properties of undefined (reading 'map') »).
+ */
+function readMockUsers(): AdminUser[] {
+  return readMock<AdminUser>(MOCK_USERS_KEY, MOCK_USERS_SEED).map(item => ({
+    ...item,
+    job_title: typeof item.job_title === 'string' ? item.job_title : '',
+    service_ids: Array.isArray(item.service_ids) ? item.service_ids : []
+  }))
+}
 
 /** Un membre de l'équipe en démonstration (sert à attribuer une commande ; en vrai, le serveur donne le nom). */
 export function demoStaffMember(staffId: number): AdminUser | null {
-  return readMock<AdminUser>(MOCK_USERS_KEY, MOCK_USERS_SEED).find(item => item.id === staffId) ?? null
+  return readMockUsers().find(item => item.id === staffId) ?? null
 }
 
 const LAST_ADMIN_MESSAGE = 'Il doit rester au moins un gérant.'
 
 function createMockUsersApi(): AdminUsersApi {
   const { user: me } = useAuth()
-  const read = () => readMock<AdminUser>(MOCK_USERS_KEY, MOCK_USERS_SEED)
+  const read = () => readMockUsers()
   const write = (items: AdminUser[]) => writeMock(MOCK_USERS_KEY, items)
 
   const isMe = (account: AdminUser) => Boolean(me.value) && (account.id === me.value?.id || sameEmail(account.email, me.value?.email ?? ''))
 
   function checkFields(input: Partial<AdminUserInput>, isNew: boolean, items: AdminUser[], ignoreId = 0) {
     const errors = validateUserForm(
-      { name: input.name ?? 'Nom', email: input.email ?? 'a@b.co', role: input.role ?? 'employee', password: input.password ?? (isNew ? '' : 'xxxxxxxx') },
+      { name: input.name ?? 'Nom', email: input.email ?? 'a@b.co', role: input.role ?? 'employee', job_title: input.job_title ?? '', service_ids: input.service_ids ?? [], password: input.password ?? (isNew ? '' : 'xxxxxxxx') },
       isNew
     )
 
@@ -1800,7 +1893,9 @@ function createMockUsersApi(): AdminUsersApi {
         id: items.reduce((max, item) => Math.max(max, item.id), 0) + 1,
         name: input.name.trim(),
         email: input.email.trim(),
-        role: input.role
+        role: input.role,
+        job_title: input.job_title.trim(),
+        service_ids: [...new Set(input.service_ids)]
       }
 
       write([...items, created])
@@ -1827,7 +1922,9 @@ function createMockUsersApi(): AdminUsersApi {
         ...current,
         name: patch.name !== undefined ? patch.name.trim() : current.name,
         email: patch.email !== undefined ? patch.email.trim() : current.email,
-        role: patch.role ?? current.role
+        role: patch.role ?? current.role,
+        job_title: patch.job_title !== undefined ? patch.job_title.trim() : current.job_title,
+        service_ids: patch.service_ids !== undefined ? [...new Set(patch.service_ids)] : current.service_ids
       }
 
       write(items.map(item => (item.id === id ? updated : item)))
@@ -2104,7 +2201,7 @@ function createMockClientsApi(): AdminClientsApi {
   /** Nom du coiffeur référent (null si aucune ou si son compte n'existe plus). */
   function staffName(staffId: number | null | undefined): string | null {
     if (!staffId) return null
-    return readMock<AdminUser>(MOCK_USERS_KEY, MOCK_USERS_SEED).find(item => item.id === staffId)?.name ?? null
+    return readMockUsers().find(item => item.id === staffId)?.name ?? null
   }
 
   function checkStaff(staffId: number) {
@@ -2332,7 +2429,7 @@ function createMockVisitsApi(): AdminVisitsApi {
       let staffName = me.value?.name?.trim() || 'Équipe'
       let staffId: number | null = me.value?.id ?? 0
       if (isAdmin() && input.staff_id !== me.value?.id) {
-        const member = readMock<AdminUser>(MOCK_USERS_KEY, MOCK_USERS_SEED).find(item => item.id === input.staff_id)
+        const member = readMockUsers().find(item => item.id === input.staff_id)
         if (!member) toFieldErrors({ staff_id: 'Ce employé n’existe plus.' })
         staffName = member.name
         staffId = member.id
@@ -2981,6 +3078,7 @@ export function useAdminApi() {
     gallery: config.public.adminMock ? createMockGalleryApi() : createRealGalleryApi(),
     articles: config.public.adminMock ? createMockArticlesApi() : createRealArticlesApi(),
     reviews: config.public.adminMock ? createMockReviewsApi() : createRealReviewsApi(),
+    messages: config.public.adminMock ? createMockMessagesApi() : createRealMessagesApi(),
     users: config.public.adminMock ? createMockUsersApi() : createRealUsersApi(),
     clients: config.public.adminMock ? createMockClientsApi() : createRealClientsApi(),
     visits: config.public.adminMock ? createMockVisitsApi() : createRealVisitsApi(),

@@ -4,6 +4,7 @@ import type {
   AddressErrors,
   AddressInput,
   AdminAccount,
+  AdminAccountRow,
   ClientAccounts,
   DeliveryAddress,
   LoginIdentifier,
@@ -270,6 +271,28 @@ export function normalizeAdminAccount(payload: unknown): AdminAccount | null {
     active: item.active !== false,
     created_at: text(item.created_at) || null
   }
+}
+
+/** Un compte de la liste « Comptes en ligne ». `client_id` / `client_name` : la fiche reliée, absente = pas encore reliée. */
+export function normalizeAdminAccountRow(payload: unknown): AdminAccountRow | null {
+  const base = normalizeAdminAccount(payload)
+  const item = record(payload)
+  if (!base || !item) return null
+
+  const clientId = Number(item.client_id)
+  const linked = Number.isInteger(clientId) && clientId > 0
+
+  return { ...base, client_id: linked ? clientId : null, client_name: linked ? text(item.client_name) : '' }
+}
+
+/** Liste de comptes (avec ou sans enveloppe `data`). Null si ce n'est pas une liste ou si aucun compte n'est lisible. */
+export function normalizeAdminAccountList(payload: unknown): AdminAccountRow[] | null {
+  const raw = record(payload) && 'data' in (payload as Record<string, unknown>) ? (payload as Record<string, unknown>).data : payload
+  if (!Array.isArray(raw)) return null
+
+  const rows = raw.map(entry => normalizeAdminAccountRow(entry)).filter((row): row is AdminAccountRow => row !== null)
+  if (raw.length > 0 && rows.length === 0) return null
+  return rows
 }
 
 export function normalizeClientAccounts(payload: unknown): ClientAccounts | null {

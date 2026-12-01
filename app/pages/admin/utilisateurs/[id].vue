@@ -33,7 +33,7 @@ const isSelf = computed(() => {
 })
 
 function toForm(source: AdminUser): UserFormValues {
-  return { name: source.name, email: source.email, role: source.role, password: '' }
+  return { name: source.name, email: source.email, role: source.role, job_title: source.job_title, service_ids: [...source.service_ids], password: '' }
 }
 
 /** Ce qui a changé depuis l'ouverture de la page (seulement cela est envoyé). */
@@ -46,6 +46,8 @@ const changes = computed(() => {
   if (value.name.trim() !== current.name) changed.push('name')
   if (value.email.trim() !== current.email) changed.push('email')
   if (value.role !== current.role) changed.push('role')
+  if (value.job_title.trim() !== current.job_title) changed.push('job_title')
+  if ([...value.service_ids].sort().join(',') !== [...current.service_ids].sort().join(',')) changed.push('service_ids')
   if (value.password) changed.push('password')
   return changed
 })
@@ -80,7 +82,7 @@ async function load() {
 }
 
 // Une erreur disparaît dès que le champ est modifié.
-for (const key of ['name', 'email', 'role', 'password'] as const) {
+for (const key of ['name', 'email', 'role', 'job_title', 'service_ids', 'password'] as const) {
   watch(() => form.value?.[key], () => {
     if (errors.value[key]) errors.value = { ...errors.value, [key]: undefined }
     if (!Object.values(errors.value).some(Boolean)) formError.value = ''
@@ -91,6 +93,7 @@ const FOCUS_ORDER: { key: keyof UserFormErrors; id: string }[] = [
   { key: 'name', id: 'u-name' },
   { key: 'email', id: 'u-email' },
   { key: 'role', id: 'u-role' },
+  { key: 'job_title', id: 'u-job' },
   { key: 'password', id: 'u-password' }
 ]
 
@@ -118,6 +121,8 @@ async function submit() {
   if (changes.value.includes('name')) patch.name = value.name
   if (changes.value.includes('email')) patch.email = value.email
   if (changes.value.includes('role')) patch.role = value.role
+  if (changes.value.includes('job_title')) patch.job_title = value.job_title
+  if (changes.value.includes('service_ids')) patch.service_ids = value.service_ids
   if (changes.value.includes('password')) patch.password = value.password
 
   saving.value = true
@@ -125,7 +130,7 @@ async function submit() {
     await users.update(current.id, patch)
     flash.value = `Le compte de ${value.name.trim()} est modifié.`
     allowLeave()
-    await router.push('/admin/utilisateurs')
+    await router.push(adminPath('/utilisateurs'))
   } catch (error) {
     if (error instanceof AdminApiError && error.status === 422 && Object.keys(error.fieldErrors).length > 0) {
       errors.value = mapUserApiErrors(error.fieldErrors)
@@ -172,7 +177,7 @@ async function doRemove() {
     await users.remove(current.id)
     flash.value = `Le compte de ${current.name} est supprimé.`
     allowLeave()
-    await router.push('/admin/utilisateurs')
+    await router.push(adminPath('/utilisateurs'))
   } catch (error) {
     formError.value = error instanceof Error ? error.message : 'Le compte n’a pas pu être supprimé.'
   } finally {
@@ -194,7 +199,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
 
 <template>
   <div>
-    <NuxtLink to="/admin/utilisateurs" class="ad-back">
+    <NuxtLink :to="adminPath('/utilisateurs')" class="ad-back">
       <AdminIcon name="back" :size="18" />
       Tous les comptes
     </NuxtLink>
@@ -210,7 +215,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
     <div v-if="!isAdmin" class="ad-card ad-empty">
       <h2>Réservé au gérant</h2>
       <p>Seul le gérant peut modifier les comptes.</p>
-      <NuxtLink to="/admin" class="ad-btn ad-btn-secondary">Retour au tableau de bord</NuxtLink>
+      <NuxtLink :to="adminPath()" class="ad-btn ad-btn-secondary">Retour au tableau de bord</NuxtLink>
     </div>
 
     <p v-else-if="loading" class="ad-loading">Chargement du compte…</p>
@@ -223,7 +228,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
     <div v-else-if="notFound || !account || !form" class="ad-card ad-empty">
       <h2>Compte introuvable</h2>
       <p>Ce compte n’existe pas ou a été supprimé.</p>
-      <NuxtLink to="/admin/utilisateurs" class="ad-btn ad-btn-secondary">Retour aux comptes</NuxtLink>
+      <NuxtLink :to="adminPath('/utilisateurs')" class="ad-btn ad-btn-secondary">Retour aux comptes</NuxtLink>
     </div>
 
     <form v-else class="ad-new" novalidate :aria-busy="saving" @submit.prevent="submit">
@@ -236,7 +241,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
           {{ saving ? 'Enregistrement…' : 'Enregistrer' }}
         </button>
         <button v-if="dirty" type="button" class="ad-btn ad-btn-secondary" :disabled="saving" @click="cancelChanges">Annuler les changements</button>
-        <NuxtLink v-else to="/admin/utilisateurs" class="ad-btn ad-btn-secondary">Retour</NuxtLink>
+        <NuxtLink v-else :to="adminPath('/utilisateurs')" class="ad-btn ad-btn-secondary">Retour</NuxtLink>
         <button v-if="!isSelf" id="u-remove" type="button" class="ad-btn ad-btn-danger ad-push" :disabled="saving" @click="askRemove">
           <AdminIcon name="trash" :size="18" />
           Supprimer

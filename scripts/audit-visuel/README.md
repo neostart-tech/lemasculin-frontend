@@ -42,7 +42,7 @@ Dernier résultat (v6, 29 nov.) : 40 cadres sur 40 alignés à 390, 768 et 1440 
 ## Pages des commandes (v6 / v22)
 
 Le script parcourt aussi `/mon-espace/commandes`, `/mon-espace/commandes/1` et `/3`, `/paiement/2`,
-`/admin/commandes` et `/admin/commandes/1`. Les commandes d'exemple viennent de `seed_client.py`
+`<admin>/commandes` et `<admin>/commandes/1` (`<admin>` = `NUXT_PUBLIC_ADMIN_PATH`, par défaut `/masculin/administrateur` ; les scripts le lisent dans la variable `ADMIN_BASE`). Les commandes d'exemple viennent de `seed_client.py`
 (`orders_data`, `orders_init_script`) ; la page `/paiement/…` n'existe qu'en mode démonstration.
 
 ## Page Club et commandes de l'équipe (v7 / v23)
@@ -52,6 +52,6 @@ Le script parcourt aussi `/club` (page commune aux deux sites). Les commandes d'
 
 ## Limites
 
-- Les pages « modifier » (`/admin/soins/12`…) et les états vides ne sont pas toutes parcourues : ajouter les adresses dans `ADMIN` si besoin.
+- Les pages « modifier » (`<admin>/soins/12`…) et les états vides ne sont pas toutes parcourues : ajouter les adresses dans `ADMIN` si besoin.
 - Il contrôle la mise en page, pas le contenu ni les couleurs (voir `contrast.py` côté tests si besoin).
 - Il ne remplace pas un coup d'œil sur un vrai téléphone (iPhone/Safari) ni sur le vrai serveur.

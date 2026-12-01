@@ -153,9 +153,9 @@ const published = computed({
 
 <template>
   <div class="ad-article-form">
-    <!-- Le article -->
+    <!-- L’article -->
     <div class="ad-card ad-card-pad">
-      <h2 class="ad-card-title">Le article</h2>
+      <h2 class="ad-card-title">L’article</h2>
 
       <div class="ad-field" :class="{ 'has-error': errors.title }">
         <label class="ad-label" for="a-title">Titre</label>
@@ -207,7 +207,7 @@ const published = computed({
           </div>
           <p v-if="errors.slug" id="a-slug-error" class="ad-error" role="alert">{{ errors.slug }}</p>
           <p v-else id="a-slug-hint" class="ad-hint">
-            {{ isNew ? 'Elle se remplit toute seule à partir du titre.' : 'La changer casse les anciens liens vers ce article.' }}
+            {{ isNew ? 'Elle se remplit toute seule à partir du titre.' : 'La changer casse les anciens liens vers cet article.' }}
           </p>
         </div>
       </div>
@@ -248,7 +248,7 @@ const published = computed({
       </div>
 
       <div class="ad-field" :class="{ 'has-error': errors.body }">
-        <label class="ad-label ad-sr-label" for="a-body">Texte du article</label>
+        <label class="ad-label ad-sr-label" for="a-body">Texte de l’article</label>
 
         <textarea
           v-show="mode === 'write'"
@@ -290,7 +290,7 @@ const published = computed({
 
       <template v-if="hasImage">
         <div class="ad-preview ad-article-photo">
-          <img :src="shownImage" :alt="form.image_alt || 'Aperçu de la photo du article'">
+          <img :src="shownImage" :alt="form.image_alt || 'Aperçu de la photo de l’article'">
         </div>
 
         <div class="ad-preview-actions">
@@ -358,7 +358,7 @@ const published = computed({
       <label class="ad-switch">
         <span class="ad-switch-text">
           <strong>Afficher sur le site</strong>
-          <small>{{ published ? 'Les clients peuvent lire ce article.' : 'Masqué : seule l’équipe le voit ici.' }}</small>
+          <small>{{ published ? 'Les clients peuvent lire cet article.' : 'Masqué : seule l’équipe le voit ici.' }}</small>
         </span>
         <input v-model="published" type="checkbox">
         <span class="ad-switch-track" aria-hidden="true" />

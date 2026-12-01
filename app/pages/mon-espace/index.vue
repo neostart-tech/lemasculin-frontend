@@ -83,7 +83,7 @@ async function disconnect() {
         <h1>Compte de l’équipe</h1>
         <p>Vous êtes connecté avec un compte de l’équipe. « Mon espace » est réservé aux clients : retrouvez votre travail dans l’administration.</p>
         <div class="login-actions">
-          <NuxtLink to="/admin" class="button button-primary login-primary-action">Ouvrir l’administration</NuxtLink>
+          <NuxtLink :to="adminPath()" class="button button-primary login-primary-action">Ouvrir l’administration</NuxtLink>
           <button type="button" class="button button-ghost" :disabled="loading" @click="disconnect">Se déconnecter</button>
         </div>
       </div>
@@ -116,8 +116,7 @@ async function disconnect() {
         <template v-else-if="overview">
           <p v-if="!linked" class="acc-notice" role="status">
             <strong>Votre compte n’est pas encore relié à votre fiche.</strong>
-            Pour protéger vos informations, le salon relie lui-même votre compte à votre fiche, lors de votre prochaine visite ou en l’appelant
-            <template v-if="phoneHref"> au <a class="acc-action" :href="phoneHref">{{ phone }}</a></template>.
+            Pour protéger vos informations, le salon relie lui-même votre compte à votre fiche, lors de votre prochaine visite ou en l’appelant<template v-if="phoneHref"> au <a class="acc-action" :href="phoneHref">{{ phone }}</a></template>.
             Vos anciens rendez-vous, vos factures et vos avantages apparaîtront alors ici. Les rendez-vous pris depuis votre compte s’affichent déjà.
           </p>
 

@@ -11,6 +11,8 @@ export const MOCK_SUBSCRIPTIONS_KEY = 'masc-admin-mock-subscriptions'
 export const MOCK_INVOICES_KEY = 'masc-admin-mock-invoices'
 export const MOCK_REFERRAL_KEY = 'masc-admin-mock-referral-tiers'
 export const MOCK_BADGES_KEY = 'masc-admin-mock-client-badges'
+/** Produits de la boutique en démonstration : ceux que le gérant ajoute dans l'admin (page Produits). */
+export const MOCK_PRODUCTS_KEY = 'masc-admin-mock-products'
 /** Commandes de la boutique en démonstration (rangées par compte). */
 export const DEMO_ORDERS_KEY = 'masc-demo-orders'
 

@@ -2,7 +2,7 @@
 import { PAYMENT_METHODS, paymentLabel } from '~/data/paymentMethods'
 import { OrderApiError, useOrderApi } from '~/services/order-api'
 import type { OnlinePaymentMethod, Order } from '~/types/order'
-import { canCancel, canPay, orderDay, orderStatusInfo, paymentTarget } from '~/utils/orders'
+import { canCancel, canPay, deliverySlotLabel, orderDay, orderStatusInfo, paymentTarget } from '~/utils/orders'
 
 definePageMeta({ middleware: 'client-area' })
 useSeoMeta({ title: 'Ma commande', robots: 'noindex' })
@@ -63,7 +63,7 @@ async function load() {
   loadError.value = ''
   try {
     order.value = await get(orderId)
-    method.value = (['mixx', 'moov', 'card'] as const).find(id => id === order.value?.payment_method) ?? null
+    method.value = (['mixx', 'moov', 'xpress', 'card'] as const).find(id => id === order.value?.payment_method) ?? null
     schedulePoll()
   } catch (error) {
     loadError.value = error instanceof OrderApiError && error.status === 404
@@ -123,7 +123,7 @@ async function cancelNow() {
         <h1>Compte de l’équipe</h1>
         <p>Les commandes de la boutique sont suivies dans l’administration.</p>
         <div class="login-actions">
-          <NuxtLink to="/admin/commandes" class="button button-primary login-primary-action">Ouvrir les commandes</NuxtLink>
+          <NuxtLink :to="adminPath('/commandes')" class="button button-primary login-primary-action">Ouvrir les commandes</NuxtLink>
         </div>
       </div>
 
@@ -246,6 +246,7 @@ async function cancelNow() {
                     <strong>Livraison</strong>
                     <span>{{ order.delivery.address }}</span>
                     <span>{{ order.delivery.recipient }} · {{ order.delivery.phone }}</span>
+                    <span v-if="order.delivery.date">Souhaité : {{ deliverySlotLabel(order.delivery) }}</span>
                     <span v-if="order.delivery_delay">Délai annoncé : {{ order.delivery_delay }}</span>
                   </p>
                 </template>

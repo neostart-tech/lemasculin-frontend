@@ -2,6 +2,8 @@
 import type { ReviewFormErrors } from '~/types/admin'
 
 const { enabled, reviews, status, submit } = useReviews()
+// Client connecté : son prénom est déjà dans le champ (il peut le changer).
+const { known, firstName, ready } = useAccountPrefill()
 
 // Six avis au plus : la section reste courte.
 const shown = computed(() => reviews.value.slice(0, 6))
@@ -14,12 +16,16 @@ const failure = ref('')
 const thanks = ref('')
 const thanksNote = ref<HTMLParagraphElement | null>(null)
 
+onMounted(ready)
+
 async function toggle() {
   open.value = !open.value
   if (open.value) {
     thanks.value = ''
+    if (known.value && !form.author.trim()) form.author = firstName.value
     await nextTick()
-    document.getElementById('review-author')?.focus()
+    // Prénom déjà connu : on place le curseur directement sur l'avis.
+    document.getElementById(form.author.trim() ? 'review-quote' : 'review-author')?.focus()
   }
 }
 

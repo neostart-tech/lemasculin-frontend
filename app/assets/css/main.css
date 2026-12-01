@@ -426,6 +426,11 @@
   font-weight: 800;
 }
 
+.stock-indicator--out {
+  background: rgba(120, 84, 70, 0.12);
+  color: #6B3F33;
+}
+
 .shop-cart-line {
   display: grid !important;
   gap: 12px;

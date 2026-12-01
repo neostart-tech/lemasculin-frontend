@@ -191,7 +191,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
         <h1 id="gal-title" class="ad-title" tabindex="-1">Notre <em>galerie.</em></h1>
         <p class="ad-lead">Les photos affichées sur l’accueil du site.</p>
       </div>
-      <NuxtLink v-if="isAdmin" to="/admin/galerie/nouveau" class="ad-btn ad-btn-primary">
+      <NuxtLink v-if="isAdmin" :to="adminPath('/galerie/nouveau')" class="ad-btn ad-btn-primary">
         <AdminIcon name="plus" :size="18" />
         Ajouter une photo
       </NuxtLink>
@@ -200,7 +200,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
     <div v-if="!isAdmin" class="ad-card ad-empty">
       <h2>Réservé au gérant</h2>
       <p>Seul le gérant peut modifier la galerie du site.</p>
-      <NuxtLink to="/admin" class="ad-btn ad-btn-secondary">Retour au tableau de bord</NuxtLink>
+      <NuxtLink :to="adminPath()" class="ad-btn ad-btn-secondary">Retour au tableau de bord</NuxtLink>
     </div>
 
     <p v-else-if="loading" class="ad-loading">Chargement de la galerie…</p>
@@ -219,7 +219,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
       <div v-if="items.length === 0" class="ad-card ad-empty">
         <h2>La galerie est vide</h2>
         <p>Aucune photo n’est enregistrée. Le site n’affiche pas la section « Nos réalisations » tant qu’il n’y en a pas.</p>
-        <NuxtLink to="/admin/galerie/nouveau" class="ad-btn ad-btn-primary">
+        <NuxtLink :to="adminPath('/galerie/nouveau')" class="ad-btn ad-btn-primary">
           <AdminIcon name="plus" :size="18" />
           Ajouter la première photo
         </NuxtLink>
@@ -296,7 +296,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
                 </button>
               </div>
 
-              <NuxtLink :to="`/admin/galerie/${photo.id}`" class="ad-btn ad-btn-secondary ad-btn-sm" :aria-label="`Modifier ${labelOf(photo)}`">
+              <NuxtLink :to="adminPath(`/galerie/${photo.id}`)" class="ad-btn ad-btn-secondary ad-btn-sm" :aria-label="`Modifier ${labelOf(photo)}`">
                 <AdminIcon name="edit" :size="16" />
                 <span class="ad-gal-edit-label">Modifier</span>
               </NuxtLink>

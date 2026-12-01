@@ -238,7 +238,7 @@ async function submit() {
     // Démonstration : le « serveur » relie la commande à sa facture. En vrai, l'API le fait grâce à order_id.
     if (config.public.adminMock && form.order_id) markDemoOrderInvoiced(form.order_id, created.id)
     flash.value = `Facture ${created.number} créée.`
-    await navigateTo(`/admin/factures/${created.id}`)
+    await navigateTo(adminPath(`/factures/${created.id}`))
   } catch (error) {
     if (error instanceof AdminApiError && error.status === 422 && Object.keys(error.fieldErrors).length > 0) {
       errors.value = mapInvoiceApiErrors(error.fieldErrors)
@@ -255,7 +255,7 @@ async function submit() {
 
 <template>
   <div>
-    <NuxtLink to="/admin/factures" class="ad-back">
+    <NuxtLink :to="adminPath('/factures')" class="ad-back">
       <AdminIcon name="back" :size="16" />
       Toutes les factures
     </NuxtLink>
@@ -271,7 +271,7 @@ async function submit() {
     <div v-if="!isAdmin" class="ad-card ad-empty">
       <h2>Réservé au gérant</h2>
       <p>Seul le gérant fait les factures et suit les paiements.</p>
-      <NuxtLink to="/admin" class="ad-btn ad-btn-secondary">Retour au tableau de bord</NuxtLink>
+      <NuxtLink :to="adminPath()" class="ad-btn ad-btn-secondary">Retour au tableau de bord</NuxtLink>
     </div>
 
     <form v-else class="ad-detail" novalidate :aria-busy="saving" @submit.prevent="submit">
@@ -434,7 +434,7 @@ async function submit() {
 
           <div class="fa-actions">
             <button type="submit" class="ad-btn ad-btn-primary" :disabled="saving">{{ saving ? 'Création…' : 'Créer la facture' }}</button>
-            <NuxtLink to="/admin/factures" class="ad-btn ad-btn-secondary">Annuler</NuxtLink>
+            <NuxtLink :to="adminPath('/factures')" class="ad-btn ad-btn-secondary">Annuler</NuxtLink>
           </div>
         </section>
       </div>

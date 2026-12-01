@@ -5,7 +5,10 @@ import type {
   UserFormValues
 } from '~/types/admin'
 
-export const USER_LIMITS = { name: 80, email: 120, passwordMin: 8, passwordMax: 72 } as const
+export const USER_LIMITS = { name: 80, email: 120, jobTitle: 60, passwordMin: 8, passwordMax: 72 } as const
+
+/** Idées de postes proposées dans le champ (le gérant peut écrire autre chose). */
+export const JOB_TITLE_SUGGESTIONS = ['Coiffeur', 'Barbier', 'Coiffeur-barbier', 'Responsable du salon', 'Accueil'] as const
 
 export const USER_ROLES: { id: StaffRole; label: string; hint: string }[] = [
   { id: 'employee', label: 'Employé', hint: 'Gère les rendez-vous et le stock. Ne change ni les prix ni le contenu du site.' },
@@ -46,7 +49,13 @@ function readUser(payload: unknown): { user: AdminUser | null; staff: boolean } 
   // Seuls les comptes de l'équipe sont gérés ici : un autre rôle (un client, par exemple) est ignoré.
   if (record.role !== 'admin' && record.role !== 'employee') return { user: null, staff: false }
 
-  return { user: { id, name, email, role: record.role }, staff: true }
+  const serviceIds = Array.isArray(record.service_ids)
+    ? [...new Set(record.service_ids.map(Number).filter(value => Number.isInteger(value) && value > 0))]
+    : Array.isArray(record.services)
+      ? [...new Set(record.services.map(entry => Number(isRecord(entry) ? entry.id : entry)).filter(value => Number.isInteger(value) && value > 0))]
+      : []
+
+  return { user: { id, name, email, role: record.role, job_title: text(record.job_title ?? record.title), service_ids: serviceIds }, staff: true }
 }
 
 export function normalizeUser(payload: unknown): AdminUser | null {
@@ -74,6 +83,16 @@ export function sortUsers(users: AdminUser[]): AdminUser[] {
   })
 }
 
+/** « Coiffeur · Coupe, Barbe +1 » : le poste et les premiers soins, pour une ligne de liste. `names` = noms des soins connus. */
+export function userWorkSummary(account: AdminUser, names: Map<number, string>, max = 2): { title: string; services: string } {
+  const labels = (account.service_ids ?? []).map(id => names.get(id)).filter((name): name is string => Boolean(name))
+  const more = labels.length - max
+  return {
+    title: account.job_title,
+    services: labels.length ? `${labels.slice(0, max).join(', ')}${more > 0 ? ` +${more}` : ''}` : ''
+  }
+}
+
 export function sameEmail(a: string, b: string): boolean {
   return a.trim().toLowerCase() === b.trim().toLowerCase()
 }
@@ -94,6 +113,8 @@ export function validateUserForm(values: UserFormValues, isNew: boolean): UserFo
   else if (!EMAIL_PATTERN.test(email)) errors.email = 'Cette adresse e-mail n’est pas valide.'
 
   if (values.role !== 'admin' && values.role !== 'employee') errors.role = 'Choisissez un rôle.'
+
+  if (values.job_title.trim().length > USER_LIMITS.jobTitle) errors.job_title = `Au plus ${USER_LIMITS.jobTitle} caractères.`
 
   // Le mot de passe n'est ni rogné ni modifié : les espaces comptent.
   const password = values.password
@@ -116,7 +137,7 @@ export function mapUserApiErrors(fieldErrors: Record<string, string[]>): UserFor
     if (!message) continue
 
     const key = rawKey.split('.')[0] ?? rawKey
-    if (key === 'name' || key === 'email' || key === 'role' || key === 'password') errors[key] ??= message
+    if (key === 'name' || key === 'email' || key === 'role' || key === 'password' || key === 'job_title' || key === 'service_ids') errors[key] ??= message
   }
 
   return errors

@@ -79,10 +79,10 @@ function isActive(item: AdminNavItem) {
 }
 
 function isChildActive(child: AdminNavChild) {
-  if (child.id === 'new') return route.path === '/admin/produits/nouveau'
-  if (child.id === 'out') return route.path === '/admin/produits' && route.query.disponibilite === 'out'
+  if (child.id === 'new') return route.path === adminPath('/produits/nouveau')
+  if (child.id === 'out') return route.path === adminPath('/produits') && route.query.disponibilite === 'out'
 
-  return route.path === '/admin/produits' && route.query.disponibilite !== 'out'
+  return route.path === adminPath('/produits') && route.query.disponibilite !== 'out'
 }
 
 function currentValue(item: AdminNavItem): 'page' | 'true' | undefined {
@@ -93,13 +93,13 @@ function currentValue(item: AdminNavItem): 'page' | 'true' | undefined {
 
 async function disconnect() {
   await logout()
-  await navigateTo('/admin/connexion')
+  await navigateTo(adminPath('/connexion'))
 }
 
 // Compte qui gère plusieurs salons : retour à l'écran « Quel salon ouvrir ? », sans se reconnecter.
 async function switchSalon() {
   clearSalon()
-  await navigateTo('/admin/connexion')
+  await navigateTo(adminPath('/connexion'))
 }
 
 /* ---------- Menu réduit : bulle au survol ---------- */
@@ -207,11 +207,11 @@ useHead(() => ({
     <aside class="ad-side-wrap">
       <div class="ad-side">
         <div class="ad-side-head">
-          <NuxtLink to="/admin" class="ad-brand" aria-label="Admin Le Masculin, tableau de bord">
+          <NuxtLink :to="adminPath()" class="ad-brand" aria-label="Admin Le Masculin, tableau de bord">
             <img :src="logoSrc" alt="" width="49" height="32">
             <span class="ad-brand-name">Admin</span>
           </NuxtLink>
-          <NuxtLink to="/admin" class="ad-monogram" aria-label="Admin Le Masculin, tableau de bord">M</NuxtLink>
+          <NuxtLink :to="adminPath()" class="ad-monogram" aria-label="Admin Le Masculin, tableau de bord">M</NuxtLink>
 
           <AdminAlertsBell placement="side" />
 
@@ -344,7 +344,7 @@ useHead(() => ({
     <div class="ad-main">
       <!-- Téléphone : barre du haut -->
       <header class="ad-top">
-        <NuxtLink to="/admin" class="ad-brand" aria-label="Admin Le Masculin, tableau de bord">
+        <NuxtLink :to="adminPath()" class="ad-brand" aria-label="Admin Le Masculin, tableau de bord">
           <img :src="logoSrc" alt="" width="49" height="32">
           <span class="ad-brand-name">Admin</span>
         </NuxtLink>

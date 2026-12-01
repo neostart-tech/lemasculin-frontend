@@ -16,19 +16,20 @@ import os, sys, collections
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from seed_client import client_init_script, orders_init_script
 from playwright.sync_api import sync_playwright
+ADM = os.environ.get('ADMIN_BASE', '/masculin/administrateur')  # adresse de l'administration (NUXT_PUBLIC_ADMIN_PATH)
 
 BASE = os.environ.get('MASC_URL', os.environ.get('SAB_URL', 'http://localhost:3061'))
-PUBLIC = ['/', '/services', '/boutique', '/a-propos', '/conseils', '/club', '/contact', '/reservation', '/panier', '/connexion', '/admin/connexion', '/inscription', '/mot-de-passe-oublie',
+PUBLIC = ['/', '/services', '/boutique', '/a-propos', '/conseils', '/club', '/contact', '/reservation', '/panier', '/connexion', ADM + '/connexion', '/inscription', '/mot-de-passe-oublie',
           '/reinitialiser-mot-de-passe?email=demo@exemple.com&token=essai', '/mentions-legales', '/confidentialite']
 # « Mon espace » demande une cliente connectée : seed_client.py en crée une (données fictives).
 CLIENT = ['/mon-espace', '/mon-espace/factures/2', '/mon-espace/adresses', '/mon-espace/commandes', '/mon-espace/commandes/1', '/mon-espace/commandes/3', '/paiement/2']
-ADMIN = ['/admin', '/admin/rapports', '/admin/rendez-vous', '/admin/rendez-vous/planning', '/admin/rendez-vous/nouveau', '/admin/disponibilites',
-         '/admin/commandes', '/admin/commandes/1', '/admin/factures', '/admin/factures/nouvelle',
-         '/admin/clients', '/admin/clients/nouveau', '/admin/clients/badges', '/admin/passages', '/admin/passages/nouveau',
-         '/admin/abonnements', '/admin/abonnements/nouveau', '/admin/parrainage', '/admin/parrainage/nouveau',
-         '/admin/soins', '/admin/soins/nouveau', '/admin/forfaits', '/admin/forfaits/nouveau', '/admin/produits', '/admin/produits/nouveau',
-         '/admin/galerie', '/admin/galerie/nouveau', '/admin/conseils', '/admin/conseils/nouveau', '/admin/avis',
-         '/admin/site', '/admin/utilisateurs', '/admin/utilisateurs/nouveau']
+ADMIN = [ADM, ADM + '/rapports', ADM + '/rendez-vous', ADM + '/rendez-vous/planning', ADM + '/rendez-vous/nouveau', ADM + '/disponibilites',
+         ADM + '/commandes', ADM + '/commandes/1', ADM + '/factures', ADM + '/factures/nouvelle',
+         ADM + '/clients', ADM + '/clients/nouveau', ADM + '/clients/badges', ADM + '/passages', ADM + '/passages/nouveau',
+         ADM + '/abonnements', ADM + '/abonnements/nouveau', ADM + '/parrainage', ADM + '/parrainage/nouveau',
+         ADM + '/soins', ADM + '/soins/nouveau', ADM + '/forfaits', ADM + '/forfaits/nouveau', ADM + '/produits', ADM + '/produits/nouveau',
+         ADM + '/galerie', ADM + '/galerie/nouveau', ADM + '/conseils', ADM + '/conseils/nouveau', ADM + '/avis', ADM + '/messages', ADM + '/comptes',
+         ADM + '/site', ADM + '/utilisateurs', ADM + '/utilisateurs/nouveau']
 FONTS = ['bodoni moda', 'jost']          # la charte : titres (Bodoni Moda) et textes (Jost) ; Yellowtail reste propre à Sab
 CTRL = "input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]):not([type=range]), select, textarea"
 

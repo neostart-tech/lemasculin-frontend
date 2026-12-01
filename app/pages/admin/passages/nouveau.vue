@@ -89,7 +89,7 @@ onMounted(async () => {
       staffId.value = String(user.value.id)
     }
   } catch (error) {
-    listsError.value = errorText(error, 'Les listes ne peuvent pas être chargés pour le moment.')
+    listsError.value = errorText(error, 'Les listes ne peuvent pas être chargées pour le moment.')
   } finally {
     loadingLists.value = false
   }
@@ -448,7 +448,7 @@ async function submit() {
     done.value = true
     flash.value = message
     allowLeave()
-    await router.push('/admin/passages')
+    await router.push(adminPath('/passages'))
   } catch (error) {
     if (error instanceof AdminApiError && error.status === 422 && Object.keys(error.fieldErrors).length > 0) {
       errors.value = mapVisitApiErrors(error.fieldErrors)
@@ -465,7 +465,7 @@ async function submit() {
 
 <template>
   <div>
-    <NuxtLink to="/admin/passages" class="ad-back">
+    <NuxtLink :to="adminPath('/passages')" class="ad-back">
       <AdminIcon name="back" :size="18" />
       Tous les passages
     </NuxtLink>
@@ -758,7 +758,7 @@ async function submit() {
         <button type="submit" class="ad-btn ad-btn-primary" :disabled="saving || loadingLists">
           {{ saving ? 'Enregistrement…' : 'Enregistrer le passage' }}
         </button>
-        <NuxtLink to="/admin/passages" class="ad-btn ad-btn-secondary">Annuler</NuxtLink>
+        <NuxtLink :to="adminPath('/passages')" class="ad-btn ad-btn-secondary">Annuler</NuxtLink>
       </div>
     </form>
 

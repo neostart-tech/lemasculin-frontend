@@ -4,7 +4,7 @@ import { useAdminApi } from '~/services/admin-api'
 import { OrderApiError, useAdminOrdersApi } from '~/services/order-api'
 import type { AdminUser } from '~/types/admin'
 import type { Order, OrderStatus } from '~/types/order'
-import { adminActions, canAssign, orderDay, orderStatusInfo } from '~/utils/orders'
+import { adminActions, canAssign, deliverySlotLabel, orderDay, orderStatusInfo } from '~/utils/orders'
 import { sortUsers } from '~/utils/users'
 
 definePageMeta({ layout: 'admin' })
@@ -118,7 +118,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
 <template>
   <div>
-    <NuxtLink to="/admin/commandes" class="ad-back">
+    <NuxtLink :to="adminPath('/commandes')" class="ad-back">
       <AdminIcon name="back" :size="16" />
       Toutes les commandes
     </NuxtLink>
@@ -126,13 +126,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
     <div v-if="!isStaff" class="ad-card ad-empty">
       <h2>Réservé à l’équipe</h2>
       <p>Seule l’équipe suit les commandes de la boutique.</p>
-      <NuxtLink to="/admin" class="ad-btn ad-btn-secondary">Retour au tableau de bord</NuxtLink>
+      <NuxtLink :to="adminPath()" class="ad-btn ad-btn-secondary">Retour au tableau de bord</NuxtLink>
     </div>
 
     <div v-else-if="restricted" class="ad-card ad-empty">
       <h2>Cette commande ne vous est pas attribuée</h2>
       <p>Vous ne voyez que les commandes que le gérant vous a confiées.</p>
-      <NuxtLink to="/admin/commandes" class="ad-btn ad-btn-secondary">Voir mes commandes</NuxtLink>
+      <NuxtLink :to="adminPath('/commandes')" class="ad-btn ad-btn-secondary">Voir mes commandes</NuxtLink>
     </div>
 
     <p v-else-if="loading" class="ad-loading">Chargement de la commande…</p>
@@ -140,7 +140,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
     <div v-else-if="loadError || !item" class="ad-empty">
       <h2>Commande introuvable.</h2>
       <p>{{ loadError || 'Cette commande n’existe pas.' }}</p>
-      <NuxtLink to="/admin/commandes" class="ad-btn ad-btn-primary">Retour aux commandes</NuxtLink>
+      <NuxtLink :to="adminPath('/commandes')" class="ad-btn ad-btn-primary">Retour aux commandes</NuxtLink>
     </div>
 
     <template v-else>
@@ -154,10 +154,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           </p>
         </div>
 
-        <NuxtLink v-if="canInvoice" :to="{ path: '/admin/factures/nouvelle', query: { commande: String(item.id) } }" class="ad-btn ad-btn-primary">
+        <NuxtLink v-if="canInvoice" :to="{ path: adminPath('/factures/nouvelle'), query: { commande: String(item.id) } }" class="ad-btn ad-btn-primary">
           Faire la facture
         </NuxtLink>
-        <NuxtLink v-else-if="item.invoice_id" :to="`/admin/factures/${item.invoice_id}`" class="ad-btn ad-btn-secondary">Voir la facture</NuxtLink>
+        <NuxtLink v-else-if="item.invoice_id" :to="adminPath(`/factures/${item.invoice_id}`)" class="ad-btn ad-btn-secondary">Voir la facture</NuxtLink>
       </header>
 
       <p v-if="notice" class="ad-alert ad-alert-ok" role="status">{{ notice }}</p>
@@ -279,6 +279,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
                 <div>
                   <dt>Téléphone</dt>
                   <dd>{{ item.delivery.phone }}</dd>
+                </div>
+                <div v-if="item.delivery.date" class="ad-wide">
+                  <dt>Jour et heure souhaités</dt>
+                  <dd>{{ deliverySlotLabel(item.delivery) }}</dd>
                 </div>
                 <div v-if="item.zone_name">
                   <dt>Zone</dt>

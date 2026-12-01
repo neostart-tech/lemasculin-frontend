@@ -182,7 +182,7 @@ function stateOf(product: AdminProduct) {
         <p class="ad-lead">Ajoutez vos produits, suivez le stock, masquez ce qui n’est pas disponible.</p>
       </div>
 
-      <NuxtLink v-if="canEdit" to="/admin/produits/nouveau" class="ad-btn ad-btn-primary">
+      <NuxtLink v-if="canEdit" :to="adminPath('/produits/nouveau')" class="ad-btn ad-btn-primary">
         <AdminIcon name="plus" :size="18" />
         Nouveau produit
       </NuxtLink>
@@ -227,7 +227,7 @@ function stateOf(product: AdminProduct) {
           Aucun produit ne correspond à cette recherche. Essayez d’autres mots ou retirez un filtre.
         </p>
         <p v-else>La boutique est vide pour le moment.</p>
-        <NuxtLink v-if="canEdit && !search && availability === 'all'" to="/admin/produits/nouveau" class="ad-btn ad-btn-primary">
+        <NuxtLink v-if="canEdit && !search && availability === 'all'" :to="adminPath('/produits/nouveau')" class="ad-btn ad-btn-primary">
           <AdminIcon name="plus" :size="18" />
           Ajouter le premier produit
         </NuxtLink>
@@ -283,7 +283,7 @@ function stateOf(product: AdminProduct) {
 
                 <td v-if="canEdit" class="ad-cell-full ad-right">
                   <div class="ad-actions">
-                    <NuxtLink :to="`/admin/produits/${product.id}`" class="ad-btn ad-btn-secondary ad-btn-sm">
+                    <NuxtLink :to="adminPath(`/produits/${product.id}`)" class="ad-btn ad-btn-secondary ad-btn-sm">
                       <AdminIcon name="edit" :size="16" />
                       Modifier
                     </NuxtLink>

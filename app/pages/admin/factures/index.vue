@@ -56,7 +56,7 @@ async function load() {
       per_page: PER_PAGE
     })
   } catch (error) {
-    errorMessage.value = errorText(error, 'Les factures ne peuvent pas être chargés pour le moment.')
+    errorMessage.value = errorText(error, 'Les factures ne peuvent pas être chargées pour le moment.')
   } finally {
     loading.value = false
   }
@@ -107,7 +107,7 @@ const hasFilter = computed(() => Boolean(search.value.trim()) || Boolean(status.
         <p class="ad-lead">Une facture par vente, avec son reçu une fois payée.</p>
       </div>
 
-      <NuxtLink v-if="isAdmin" to="/admin/factures/nouvelle" class="ad-btn ad-btn-primary">
+      <NuxtLink v-if="isAdmin" :to="adminPath('/factures/nouvelle')" class="ad-btn ad-btn-primary">
         <AdminIcon name="plus" :size="18" />
         Nouvelle facture
       </NuxtLink>
@@ -116,7 +116,7 @@ const hasFilter = computed(() => Boolean(search.value.trim()) || Boolean(status.
     <div v-if="!isAdmin" class="ad-card ad-empty">
       <h2>Réservé au gérant</h2>
       <p>Seul le gérant fait les factures et suit les paiements.</p>
-      <NuxtLink to="/admin" class="ad-btn ad-btn-secondary">Retour au tableau de bord</NuxtLink>
+      <NuxtLink :to="adminPath()" class="ad-btn ad-btn-secondary">Retour au tableau de bord</NuxtLink>
     </div>
 
     <template v-else>
@@ -153,7 +153,7 @@ const hasFilter = computed(() => Boolean(search.value.trim()) || Boolean(status.
       <div v-else-if="result && result.data.length === 0" class="ad-empty">
         <h2>{{ hasFilter ? 'Aucun résultat.' : 'Aucune facture pour le moment.' }}</h2>
         <p>{{ hasFilter ? 'Essayez d’autres mots ou retirez le filtre.' : 'Créez la première facture quand un client achète un soin ou un produit.' }}</p>
-        <NuxtLink v-if="!hasFilter" to="/admin/factures/nouvelle" class="ad-btn ad-btn-primary">
+        <NuxtLink v-if="!hasFilter" :to="adminPath('/factures/nouvelle')" class="ad-btn ad-btn-primary">
           <AdminIcon name="plus" :size="18" />
           Créer la première facture
         </NuxtLink>
@@ -191,7 +191,7 @@ const hasFilter = computed(() => Boolean(search.value.trim()) || Boolean(status.
                 </td>
                 <td class="ad-cell-full ad-right">
                   <div class="ad-actions ad-actions-wrap">
-                    <NuxtLink :to="`/admin/factures/${item.id}`" class="ad-btn ad-btn-secondary ad-btn-sm" :aria-label="`Ouvrir la facture ${item.number}`">Ouvrir</NuxtLink>
+                    <NuxtLink :to="adminPath(`/factures/${item.id}`)" class="ad-btn ad-btn-secondary ad-btn-sm" :aria-label="`Ouvrir la facture ${item.number}`">Ouvrir</NuxtLink>
                   </div>
                 </td>
               </tr>

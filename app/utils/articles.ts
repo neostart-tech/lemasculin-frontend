@@ -21,7 +21,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-/** « Préparer sa peau » devient « preparer-sa-peau » (adresse de la page du article). */
+/** « Préparer sa peau » devient « preparer-sa-peau » (adresse de la page de l’article). */
 export function slugifyTitle(text: string): string {
   return text
     .normalize('NFD')
@@ -108,7 +108,7 @@ export function normalizeArticle(payload: unknown, missingStatus: ArticleStatus 
   }
 }
 
-/** Liste de articles (admin), dans l'ordre du serveur. Null si la réponse n'est pas une liste ou si aucun article n'est lisible. */
+/** Liste d’articles (admin), dans l'ordre du serveur. Null si la réponse n'est pas une liste ou si aucun article n'est lisible. */
 export function normalizeArticleList(payload: unknown, missingStatus: ArticleStatus = 'draft'): AdminArticle[] | null {
   const list = unwrap(payload)
   if (!Array.isArray(list)) return null
@@ -185,7 +185,7 @@ export function validateArticleForm(values: Omit<ArticleFormValues, 'image_file'
   const errors: ArticleFormErrors = {}
 
   const title = values.title.trim()
-  if (!title) errors.title = 'Donnez un titre à ce article.'
+  if (!title) errors.title = 'Donnez un titre à cet article.'
   else if (title.length < 3) errors.title = 'Ce titre est trop court.'
   else if (title.length > ARTICLE_LIMITS.title) errors.title = `Ce titre est trop long (${ARTICLE_LIMITS.title} caractères au maximum).`
 
@@ -199,13 +199,13 @@ export function validateArticleForm(values: Omit<ArticleFormValues, 'image_file'
   else if (category.length > ARTICLE_LIMITS.category) errors.category = 'Cette catégorie est trop longue.'
 
   const excerpt = values.excerpt.trim()
-  if (!excerpt) errors.excerpt = 'Écrivez un court résumé, il s’affiche sur la carte du article.'
+  if (!excerpt) errors.excerpt = 'Écrivez un court résumé, il s’affiche sur la carte de l’article.'
   else if (excerpt.length < 10) errors.excerpt = 'Ce résumé est trop court.'
   else if (excerpt.length > ARTICLE_LIMITS.excerpt) errors.excerpt = `Ce résumé est trop long (${ARTICLE_LIMITS.excerpt} caractères au maximum).`
 
   const body = values.body.trim()
   if (body.length > ARTICLE_LIMITS.body) errors.body = `Ce texte est trop long (${ARTICLE_LIMITS.body} caractères au maximum).`
-  else if (values.status === 'published' && !body) errors.body = 'Écrivez le texte du article avant de l’afficher sur le site.'
+  else if (values.status === 'published' && !body) errors.body = 'Écrivez le texte de l’article avant de l’afficher sur le site.'
   else if (values.status === 'published' && body.length < MIN_PUBLISHED_BODY) errors.body = 'Ce texte est trop court pour être affiché.'
 
   const alt = values.image_alt.trim()
@@ -242,7 +242,7 @@ export function mapArticleApiErrors(fieldErrors: Record<string, string[]>): Arti
 }
 
 /* -------------------------------------------------------------------------- */
-/* Texte du article : titres, listes, gras                                    */
+/* Texte de l’article : titres, listes, gras                                    */
 /* -------------------------------------------------------------------------- */
 
 export type ArticleInline = { text: string; bold: boolean }

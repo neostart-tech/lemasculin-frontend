@@ -251,7 +251,7 @@ onBeforeUnmount(() => {
         <h1 class="ad-title">Infos du <em>site.</em></h1>
         <p class="ad-lead">
           Adresse, numéros et réseaux sociaux. Les horaires sont dans
-          <NuxtLink to="/admin/disponibilites" class="ad-inline-link">Disponibilités</NuxtLink>.
+          <NuxtLink :to="adminPath('/disponibilites')" class="ad-inline-link">Disponibilités</NuxtLink>.
         </p>
       </div>
       <a href="/" target="_blank" rel="noopener" class="ad-btn ad-btn-secondary">
@@ -263,7 +263,7 @@ onBeforeUnmount(() => {
     <div v-if="!isAdmin" class="ad-card ad-empty">
       <h2>Réservé au gérant</h2>
       <p>Seul le gérant peut modifier les informations du site. Pour une correction, parlez-lui ou écrivez-lui.</p>
-      <NuxtLink to="/admin" class="ad-btn ad-btn-secondary">Retour au tableau de bord</NuxtLink>
+      <NuxtLink :to="adminPath()" class="ad-btn ad-btn-secondary">Retour au tableau de bord</NuxtLink>
     </div>
 
     <p v-else-if="loading" class="ad-loading">Chargement des informations…</p>

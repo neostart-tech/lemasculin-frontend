@@ -4,7 +4,7 @@ import { demoStaffMember } from '~/services/admin-api'
 import { DEMO_ORDERS_KEY, readStored } from '~/services/demo-data'
 import { demoAccountSummary, demoAddressOf } from '~/services/account-api'
 import { addressLine } from '~/utils/account'
-import { canAssign, normalizeOrder, normalizeOrders, normalizeZones, validateZones } from '~/utils/orders'
+import { canAssign, normalizeOrder, normalizeOrders, normalizeZones, validateDeliverySlot, validateZones } from '~/utils/orders'
 
 /**
  * Commandes de la boutique, paiement en ligne et zones de livraison.
@@ -59,7 +59,8 @@ const ORDERS_KEY = DEMO_ORDERS_KEY
 export const MOCK_ZONES_KEY = 'masc-admin-mock-delivery-zones'
 const PAUSE_MS = 120
 
-type StoredOrder = Order & { account_id: number }
+/** `idempotency_key` : le code de la tentative de commande (voir CreateOrderInput) ; la démonstration le garde pour ne pas créer deux fois la même commande. */
+type StoredOrder = Order & { account_id: number; idempotency_key?: string }
 
 const pause = () => new Promise<void>(resolve => setTimeout(resolve, PAUSE_MS))
 const readOrders = () => readStored<StoredOrder>(ORDERS_KEY)
@@ -75,13 +76,13 @@ function writeJson(key: string, items: unknown[]) {
 
 const writeOrders = (items: StoredOrder[]) => writeJson(ORDERS_KEY, items)
 /** Ce que voit le client : jamais la personne de l'équipe qui prépare la commande. */
-const publicOrder = ({ account_id: _owner, ...order }: StoredOrder): Order => ({ ...order, staff_id: null, staff_name: null })
+const publicOrder = ({ account_id: _owner, idempotency_key: _key, ...order }: StoredOrder): Order => ({ ...order, staff_id: null, staff_name: null })
 
 /**
  * Ce que voit l'équipe. Le gérant voit tout. L'employé ne voit aucun montant (comme pour les factures et les passages) :
  * seulement quoi préparer, pour qui et où. En vrai, c'est le serveur qui retire ces champs ; ici, la démonstration le fait.
  */
-function staffView({ account_id: _owner, ...order }: StoredOrder, role: string | undefined): Order {
+function staffView({ account_id: _owner, idempotency_key: _key, ...order }: StoredOrder, role: string | undefined): Order {
   const base: Order = { ...order, staff_id: order.staff_id ?? null, staff_name: order.staff_name ?? null }
   if (role === 'admin') return base
   return {
@@ -127,9 +128,12 @@ export type OrderApi = {
   /** GET /me/orders/{id} (404 si ce n'est pas la sienne). Sert aussi à suivre le paiement au retour de la page de l'agrégateur. */
   get(id: number): Promise<Order>
   /**
-   * POST /orders { lines: [{ product_id, quantity }], reception: 'pickup' | 'delivery', zone_id, address_id, payment_method: 'mixx' | 'moov' | 'card' }.
-   * Le serveur recalcule les prix, les frais de la zone et le stock, copie l'adresse du carnet, crée la commande « En attente de paiement »
-   * et renvoie la commande avec `payment_url` (page de paiement de l'agrégateur). 422 si un produit manque ou si la zone est inconnue.
+   * POST /orders { lines: [{ product_id, quantity }], reception: 'pickup' | 'delivery', zone_id, address_id, delivery_date, delivery_time,
+   * payment_method: 'mixx' | 'moov' | 'xpress' | 'card', idempotency_key }.
+   * Le serveur recalcule les prix, les frais de la zone et le stock, copie l'adresse du carnet (elle doit appartenir au client),
+   * contrôle le jour et l'heure de livraison, crée la commande « En attente de paiement » et renvoie la commande avec `payment_url`
+   * (page de paiement de l'agrégateur). Si `idempotency_key` a déjà servi pour ce client, il renvoie la commande déjà créée, sans en créer une seconde.
+   * 422 si un produit manque, si la zone est inconnue ou si le jour/l'heure ne sont pas valables.
    */
   create(input: CreateOrderInput): Promise<Order>
   /** POST /me/orders/{id}/pay { payment_method } : nouveau lien de paiement pour une commande en attente ou échouée. */
@@ -166,7 +170,10 @@ export function useOrderApi(): OrderApi {
             reception: input.reception,
             zone_id: input.zone_id,
             address_id: input.address_id,
-            payment_method: input.payment_method
+            delivery_date: input.delivery_date,
+            delivery_time: input.delivery_time,
+            payment_method: input.payment_method,
+            idempotency_key: input.idempotency_key
           }
         }))
       },
@@ -203,6 +210,11 @@ export function useOrderApi(): OrderApi {
     async create(input) {
       await pause()
       const mine = account()
+
+      // Même tentative envoyée deux fois (double clic, réponse perdue) : on renvoie la commande déjà créée.
+      const already = input.idempotency_key ? readOrders().find(item => item.account_id === mine.id && item.idempotency_key === input.idempotency_key) : undefined
+      if (already) return publicOrder(already)
+
       const errors: Record<string, string> = {}
       if (!input.lines.length) errors.lines = 'Votre panier est vide.'
 
@@ -213,8 +225,11 @@ export function useOrderApi(): OrderApi {
       if (input.reception === 'delivery') {
         const address = input.address_id ? demoAddressOf(mine.id, input.address_id) : null
         if (!address) errors.address_id = 'Choisissez une adresse de livraison.'
-        else delivery = { address: addressLine(address), recipient: address.recipient, phone: address.phone }
+        else delivery = { address: addressLine(address), recipient: address.recipient, phone: address.phone, date: input.delivery_date, time: input.delivery_time }
         if (zones.length && !zone) errors.zone_id = 'Choisissez votre zone de livraison.'
+        const slot = validateDeliverySlot(input.delivery_date ?? '', input.delivery_time ?? '')
+        if (slot.date) errors.delivery_date = slot.date
+        if (slot.time) errors.delivery_time = slot.time
       }
       if (Object.keys(errors).length) fieldErrors(errors)
 
@@ -245,7 +260,8 @@ export function useOrderApi(): OrderApi {
         staff_id: null,
         staff_name: null,
         paid_on: null,
-        created_at: new Date().toISOString()
+        created_at: new Date().toISOString(),
+        idempotency_key: input.idempotency_key
       }
       writeOrders([...all, order])
       return publicOrder(order)

@@ -40,14 +40,14 @@ const adminOnly: StaffRole[] = ['admin']
  * - Agenda : rendez-vous et disponibilités
  * - Clients : fiches, passages, factures, abonnements (ce que le client détient) et parrainage
  * - Catalogue : soins, forfaits (ce que le salon vend) et produits
- * - Site : galerie, articles, avis et infos du site
+ * - Site : galerie, articles, avis, messages et infos du site
  * - Équipe : les comptes qui se connectent
  * Les adresses des pages ne changent pas.
  */
 export const adminNav: AdminNavItem[] = [
   {
     label: 'Tableau de bord',
-    to: '/admin',
+    to: adminPath(),
     icon: 'dashboard',
     group: 'Au quotidien',
     ready: true,
@@ -55,75 +55,77 @@ export const adminNav: AdminNavItem[] = [
     tab: true,
     tabLabel: 'Accueil',
     tabs: [
-      { label: 'Aperçu', to: '/admin', roles: both },
-      { label: 'Rapports', to: '/admin/rapports', roles: adminOnly }
+      { label: 'Aperçu', to: adminPath(), roles: both },
+      { label: 'Rapports', to: adminPath('/rapports'), roles: adminOnly }
     ]
   },
   {
     label: 'Agenda',
-    to: '/admin/rendez-vous/planning',
+    to: adminPath('/rendez-vous/planning'),
     icon: 'calendar',
     group: 'Au quotidien',
     ready: true,
     roles: both,
     tab: true,
     tabs: [
-      { label: 'Planning', to: '/admin/rendez-vous/planning', roles: both },
-      { label: 'Rendez-vous', to: '/admin/rendez-vous', roles: both },
-      { label: 'Disponibilités', to: '/admin/disponibilites', roles: both }
+      { label: 'Planning', to: adminPath('/rendez-vous/planning'), roles: both },
+      { label: 'Rendez-vous', to: adminPath('/rendez-vous'), roles: both },
+      { label: 'Disponibilités', to: adminPath('/disponibilites'), roles: both }
     ]
   },
   {
     label: 'Clients',
-    to: '/admin/clients',
+    to: adminPath('/clients'),
     icon: 'user',
     group: 'Au quotidien',
     ready: true,
     roles: both,
     tab: true,
     tabs: [
-      { label: 'Clients', to: '/admin/clients', roles: both },
-      { label: 'Passages', to: '/admin/passages', roles: both },
-      { label: 'Commandes', to: '/admin/commandes', roles: both },
-      { label: 'Factures', to: '/admin/factures', roles: adminOnly },
-      { label: 'Abonnements', to: '/admin/abonnements', roles: adminOnly },
-      { label: 'Parrainage', to: '/admin/parrainage', roles: adminOnly }
+      { label: 'Clients', to: adminPath('/clients'), roles: both },
+      { label: 'Comptes en ligne', to: adminPath('/comptes'), roles: adminOnly },
+      { label: 'Passages', to: adminPath('/passages'), roles: both },
+      { label: 'Commandes', to: adminPath('/commandes'), roles: both },
+      { label: 'Factures', to: adminPath('/factures'), roles: adminOnly },
+      { label: 'Abonnements', to: adminPath('/abonnements'), roles: adminOnly },
+      { label: 'Parrainage', to: adminPath('/parrainage'), roles: adminOnly }
     ]
   },
   {
     label: 'Catalogue',
-    to: '/admin/soins',
+    to: adminPath('/soins'),
     icon: 'box',
     group: 'Gestion',
     ready: true,
     roles: both,
     tab: true,
     tabs: [
-      { label: 'Soins', to: '/admin/soins', roles: both },
-      { label: 'Forfaits', to: '/admin/forfaits', roles: adminOnly },
-      { label: 'Produits', to: '/admin/produits', roles: both }
+      { label: 'Soins', to: adminPath('/soins'), roles: both },
+      { label: 'Forfaits', to: adminPath('/forfaits'), roles: adminOnly },
+      { label: 'Produits', to: adminPath('/produits'), roles: both }
     ]
   },
   {
     label: 'Site',
-    to: '/admin/galerie',
+    to: adminPath('/galerie'),
     icon: 'image',
     group: 'Gestion',
     ready: true,
     roles: adminOnly,
     tabs: [
-      { label: 'Galerie', to: '/admin/galerie', roles: adminOnly },
-      { label: 'Journal', to: '/admin/conseils', roles: adminOnly },
-      { label: 'Avis', to: '/admin/avis', roles: adminOnly },
-      { label: 'Infos du site', to: '/admin/site', roles: adminOnly }
+      { label: 'Galerie', to: adminPath('/galerie'), roles: adminOnly },
+      { label: 'Journal', to: adminPath('/conseils'), roles: adminOnly },
+      { label: 'Avis', to: adminPath('/avis'), roles: adminOnly },
+      { label: 'Messages', to: adminPath('/messages'), roles: adminOnly },
+      { label: 'Infos du site', to: adminPath('/site'), roles: adminOnly }
     ]
   },
-  { label: 'Équipe', to: '/admin/utilisateurs', icon: 'users', group: 'Gestion', ready: true, roles: adminOnly }
+  { label: 'Équipe', to: adminPath('/utilisateurs'), icon: 'users', group: 'Gestion', ready: true, roles: adminOnly }
 ]
 
 /** Vrai si l'adresse `path` est la page `to` ou une page dessous (le tableau de bord ne compte que pour lui-même). */
 export function pathMatches(path: string, to: string) {
-  return to === '/admin' ? path === '/admin' : path === to || path.startsWith(`${to}/`)
+  return to === adminPath() ? path === to : path === to || path.startsWith(`${to}/`)
 }
 
 /**
@@ -131,6 +133,6 @@ export function pathMatches(path: string, to: string) {
  * Ce ne sont pas des pages du menu : elles ouvrent directement un formulaire de création.
  */
 export const adminShortcuts: { label: string; to: string; roles: StaffRole[] }[] = [
-  { label: 'Ajouter un rendez-vous', to: '/admin/rendez-vous/nouveau', roles: both },
-  { label: 'Enregistrer un passage', to: '/admin/passages/nouveau', roles: both }
+  { label: 'Ajouter un rendez-vous', to: adminPath('/rendez-vous/nouveau'), roles: both },
+  { label: 'Enregistrer un passage', to: adminPath('/passages/nouveau'), roles: both }
 ]

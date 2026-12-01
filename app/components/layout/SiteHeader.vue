@@ -4,13 +4,11 @@ import { navigation } from '~/data/navigation'
 const route = useRoute()
 const menuOpen = ref(false)
 const { cartCount } = useCart()
-const { isAuthenticated, isStaff, initialize } = useAuth()
+const { isClient, initialize } = useAuth()
 
-// Lien du compte : « Connexion » si personne n'est connecté, « Mon espace » pour un client, « Administration » pour l'équipe.
-const account = computed(() => {
-  if (!isAuthenticated.value) return { to: '/connexion', label: 'Connexion' }
-  return isStaff.value ? { to: '/admin', label: 'Administration' } : { to: '/mon-espace', label: 'Mon espace' }
-})
+// Lien du compte : « Mon espace » pour un client connecté, « Connexion » pour tout le reste. Le site public ne mène jamais à l'administration,
+// même quand une session d'équipe est ouverte dans le navigateur : l'équipe y entre par sa propre adresse.
+const account = computed(() => isClient.value ? { to: '/mon-espace', label: 'Mon espace' } : { to: '/connexion', label: 'Connexion' })
 
 onMounted(() => { void initialize() })
 

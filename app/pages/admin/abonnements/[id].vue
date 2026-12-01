@@ -137,7 +137,7 @@ async function cancelSubscription() {
 
 <template>
   <div>
-    <NuxtLink to="/admin/abonnements" class="ad-back">
+    <NuxtLink :to="adminPath('/abonnements')" class="ad-back">
       <AdminIcon name="back" :size="18" />
       Tous les abonnements
     </NuxtLink>
@@ -145,7 +145,7 @@ async function cancelSubscription() {
     <div v-if="!isAdmin" class="ad-card ad-empty">
       <h2>Réservé au gérant</h2>
       <p>Seul le gérant peut consulter et gérer les abonnements.</p>
-      <NuxtLink to="/admin" class="ad-btn ad-btn-secondary">Retour au tableau de bord</NuxtLink>
+      <NuxtLink :to="adminPath()" class="ad-btn ad-btn-secondary">Retour au tableau de bord</NuxtLink>
     </div>
 
     <p v-else-if="loading" class="ad-loading">Chargement de l’abonnement…</p>
@@ -153,7 +153,7 @@ async function cancelSubscription() {
     <div v-else-if="loadFailed || !item" class="ad-card ad-empty">
       <h2>Abonnement introuvable.</h2>
       <p>{{ loadMessage || 'Cet abonnement n’existe pas ou a été supprimé.' }}</p>
-      <NuxtLink to="/admin/abonnements" class="ad-btn ad-btn-secondary">Retour à la liste</NuxtLink>
+      <NuxtLink :to="adminPath('/abonnements')" class="ad-btn ad-btn-secondary">Retour à la liste</NuxtLink>
     </div>
 
     <template v-else>
@@ -169,7 +169,7 @@ async function cancelSubscription() {
 
         <NuxtLink
           v-if="state === 'active' && !notStarted"
-          :to="`/admin/passages/nouveau?client=${item.client_id}&abonnement=${item.id}`"
+          :to="adminPath(`/passages/nouveau?client=${item.client_id}&abonnement=${item.id}`)"
           class="ad-btn ad-btn-primary"
         >
           <AdminIcon name="plus" :size="18" />
@@ -194,7 +194,7 @@ async function cancelSubscription() {
             <dl class="ad-facts">
               <div>
                 <dt>Client</dt>
-                <dd><NuxtLink :to="`/admin/clients/${item.client_id}`">{{ item.client_name }}</NuxtLink></dd>
+                <dd><NuxtLink :to="adminPath(`/clients/${item.client_id}`)">{{ item.client_name }}</NuxtLink></dd>
               </div>
               <div>
                 <dt>Téléphone</dt>
@@ -252,7 +252,7 @@ async function cancelSubscription() {
 
             <p class="ad-hint">
               Une séance = une venue. Plusieurs soins le même jour comptent pour une seule séance.
-              <NuxtLink :to="`/admin/passages?client=${item.client_id}&periode=all`">Voir tous les passages de ce client</NuxtLink>.
+              <NuxtLink :to="adminPath(`/passages?client=${item.client_id}&periode=all`)">Voir tous les passages de ce client</NuxtLink>.
             </p>
           </section>
         </div>

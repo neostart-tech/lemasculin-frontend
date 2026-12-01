@@ -21,7 +21,7 @@ useSeoMeta({ title: isNew ? 'Nouveau produit' : 'Modifier un produit' })
 
 // Seul le gérant crée et modifie les produits (les employés règlent seulement le stock, depuis la liste).
 if (user.value?.role !== 'admin') {
-  await navigateTo('/admin/produits')
+  await navigateTo(adminPath('/produits'))
 }
 
 const form = reactive({
@@ -209,7 +209,7 @@ async function submit() {
       ? `« ${saved.name} » a été ajouté à la boutique.`
       : `« ${saved.name} » a été enregistré.`
 
-    await router.push('/admin/produits')
+    await router.push(adminPath('/produits'))
   } catch (error) {
     if (error instanceof AdminApiError) {
       Object.assign(errors, error.fieldErrors)
@@ -248,7 +248,7 @@ async function removeProduct() {
   try {
     await products.remove(productId)
     flash.value = `« ${productName.value || 'Le produit'} » a été supprimé.`
-    await router.push('/admin/produits')
+    await router.push(adminPath('/produits'))
   } catch (error) {
     confirmDelete.value = false
     formError.value = errorText(error)
@@ -262,7 +262,7 @@ async function removeProduct() {
   <div>
     <header class="ad-head">
       <div>
-        <NuxtLink to="/admin/produits" class="ad-eyebrow">← Retour aux produits</NuxtLink>
+        <NuxtLink :to="adminPath('/produits')" class="ad-eyebrow">← Retour aux produits</NuxtLink>
         <h1 class="ad-title">
           <template v-if="isNew">Nouveau <em>produit.</em></template>
           <template v-else>Modifier <em>le produit.</em></template>
@@ -276,7 +276,7 @@ async function removeProduct() {
     <div v-else-if="loadFailed" class="ad-card ad-empty">
       <h2>Produit introuvable.</h2>
       <p>{{ formError || 'Ce produit n’existe pas ou a été supprimé.' }}</p>
-      <NuxtLink to="/admin/produits" class="ad-btn ad-btn-secondary">Retour à la liste</NuxtLink>
+      <NuxtLink :to="adminPath('/produits')" class="ad-btn ad-btn-secondary">Retour à la liste</NuxtLink>
     </div>
 
     <form v-else class="ad-form" novalidate @submit.prevent="submit">
@@ -418,7 +418,7 @@ async function removeProduct() {
         <button type="submit" class="ad-btn ad-btn-primary" :disabled="saving">
           {{ saving ? 'Enregistrement…' : isNew ? 'Ajouter le produit' : 'Enregistrer' }}
         </button>
-        <NuxtLink to="/admin/produits" class="ad-btn ad-btn-secondary">Annuler</NuxtLink>
+        <NuxtLink :to="adminPath('/produits')" class="ad-btn ad-btn-secondary">Annuler</NuxtLink>
         <button v-if="!isNew" type="button" class="ad-btn ad-btn-danger ad-spacer" @click="openDelete">
           <AdminIcon name="trash" :size="16" />
           Supprimer

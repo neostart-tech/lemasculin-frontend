@@ -5,7 +5,7 @@ type Prompt = {
 }
 
 const route = useRoute()
-const { isAuthenticated, initialize } = useAuth()
+const { isClient, initialize } = useAuth()
 
 const ready = ref(false)
 const dismissed = ref(false)
@@ -45,7 +45,7 @@ const visible = computed(
   () =>
     ready.value &&
     Boolean(prompt.value) &&
-    !isAuthenticated.value &&
+    !isClient.value &&
     !dismissed.value
 )
 

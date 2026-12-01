@@ -1,9 +1,13 @@
 <script setup lang="ts">
 import { footerNavigation } from '~/data/navigation'
+import { normalizeSiteUrl } from '~/utils/safeSiteUrl'
 
 const config = useRuntimeConfig()
 const { hoursLines } = useOpeningHours()
 const { address, phone, phoneHref, whatsappUrl, instagramUrl, facebookUrl, tiktokUrl } = useSiteInfo()
+
+// Lien vers Sab Esthétique : affiché seulement quand l'adresse est renseignée (NUXT_PUBLIC_SAB_SITE_URL).
+const sabUrl = computed(() => normalizeSiteUrl(config.public.sabSiteUrl))
 
 const currentYear = new Date().getFullYear()
 const email = ref('')
@@ -24,32 +28,36 @@ const socialLinks = computed<SocialLink[]>(() => {
   return links.filter(([, href]) => Boolean(href))
 })
 
-function subscribe() {
-  const value = email.value.trim()
+// Client connecté : son adresse e-mail est déjà dans le champ (il peut la changer).
+const { known, name: accountName, email: accountEmail, ready } = useAccountPrefill()
+const { enabled, submit } = useContactMessages()
+const sending = ref(false)
 
-  if (!value || !value.includes('@')) {
-    message.value = 'Saisissez une adresse e-mail valide.'
-    return
-  }
+function fillFromAccount() {
+  if (known.value && !email.value.trim()) email.value = accountEmail.value
+}
 
-  const subject = encodeURIComponent(
-    'Inscription à la newsletter Le Masculin'
-  )
+onMounted(async () => {
+  await ready()
+  fillFromAccount()
+})
+watch(known, fillFromAccount)
 
-  const body = encodeURIComponent(
-    `Bonjour, je souhaite recevoir les actualités du Masculin à l’adresse suivante : ${value}`
-  )
+async function subscribe() {
+  if (sending.value) return
 
-  if (!config.public.newsletterEmail) {
+  if (!enabled) {
     message.value = 'L’inscription n’est pas encore disponible.'
     return
   }
 
-  window.location.href =
-    `mailto:${config.public.newsletterEmail}?subject=${subject}&body=${body}`
+  // L'inscription arrive dans la page « Messages » de l'administration (plus d'ouverture de la messagerie du visiteur).
+  sending.value = true
+  const result = await submit({ kind: 'newsletter', name: known.value ? accountName.value : '', email: email.value, phone: '', subject: '', message: '' })
+  sending.value = false
 
-  message.value =
-    'Confirmez votre inscription dans votre application de messagerie.'
+  message.value = result.ok ? result.message : (result.errors?.email ?? result.message)
+  if (result.ok && !known.value) email.value = ''
 }
 </script>
 
@@ -80,6 +88,10 @@ function subscribe() {
               {{ label }}
             </a>
           </div>
+
+          <a v-if="sabUrl" class="footer-sister" :href="sabUrl" target="_blank" rel="noopener noreferrer">
+            Découvrir Sab Esthétique <span aria-hidden="true">→</span>
+          </a>
         </section>
 
         <nav class="sab-ft-nav" aria-label="Navigation de pied de page">
@@ -153,7 +165,7 @@ function subscribe() {
             </div>
           </form>
 
-          <p v-if="message" class="newsletter-message">
+          <p v-if="message" class="newsletter-message" role="status">
             {{ message }}
           </p>
         </section>
@@ -182,6 +194,10 @@ function subscribe() {
             {{ label }}
           </a>
         </div>
+
+        <a v-if="sabUrl" class="footer-sister" :href="sabUrl" target="_blank" rel="noopener noreferrer">
+          Découvrir Sab Esthétique <span aria-hidden="true">→</span>
+        </a>
       </div>
 
       <details class="sab-footer-details">
@@ -259,7 +275,7 @@ function subscribe() {
           </div>
         </form>
 
-        <p v-if="message" class="newsletter-message">
+        <p v-if="message" class="newsletter-message" role="status">
           {{ message }}
         </p>
       </section>

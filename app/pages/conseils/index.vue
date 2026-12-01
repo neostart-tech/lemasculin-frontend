@@ -35,7 +35,7 @@ useSeoMeta({ title: 'Journal', description: 'Actualités, articles et tendances 
               <p v-if="featured.published_at" class="article-date">{{ formatArticleDate(featured.published_at) }}</p>
               <p>{{ featured.excerpt }}</p>
               <NuxtLink v-if="isReadable(featured)" :to="`/conseils/${featured.slug}`" class="text-link article-link">
-                Lire le article<span class="sr-only"> : {{ featured.title }}</span>
+                Lire l’article<span class="sr-only"> : {{ featured.title }}</span>
               </NuxtLink>
             </div>
           </article>
@@ -48,7 +48,7 @@ useSeoMeta({ title: 'Journal', description: 'Actualités, articles et tendances 
               <p v-if="article.published_at" class="article-date">{{ formatArticleDate(article.published_at) }}</p>
               <p>{{ article.excerpt }}</p>
               <NuxtLink v-if="isReadable(article)" :to="`/conseils/${article.slug}`" class="text-link article-link">
-                Lire le article<span class="sr-only"> : {{ article.title }}</span>
+                Lire l’article<span class="sr-only"> : {{ article.title }}</span>
               </NuxtLink>
             </article>
           </div>

@@ -379,7 +379,7 @@ function downloadCsv() {
     <div v-if="!isAdmin" class="ad-card ad-empty">
       <h2>Réservé au gérant</h2>
       <p>Seul le gérant peut voir les chiffres du salon.</p>
-      <NuxtLink to="/admin" class="ad-btn ad-btn-secondary">Retour au tableau de bord</NuxtLink>
+      <NuxtLink :to="adminPath()" class="ad-btn ad-btn-secondary">Retour au tableau de bord</NuxtLink>
     </div>
 
     <template v-else>
@@ -615,7 +615,7 @@ function downloadCsv() {
                   <td class="ad-cell-full"><strong>{{ row.name }}</strong></td>
                   <td data-label="Clients" class="ad-money">{{ row.count }}</td>
                   <td class="ad-cell-full ad-right">
-                    <NuxtLink :to="`/admin/clients?esth=${row.id}`" class="ad-btn ad-btn-secondary ad-btn-sm" :aria-label="`Voir les clients suivis par ${row.name}`">Voir</NuxtLink>
+                    <NuxtLink :to="adminPath(`/clients?esth=${row.id}`)" class="ad-btn ad-btn-secondary ad-btn-sm" :aria-label="`Voir les clients suivis par ${row.name}`">Voir</NuxtLink>
                   </td>
                 </tr>
                 <tr v-if="followedNone > 0" class="ad-rep-total">

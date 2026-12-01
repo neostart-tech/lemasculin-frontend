@@ -60,7 +60,7 @@ async function submit() {
     const created = await clients.create({ ...form.value, referrer_id: referrer.value?.id ?? null })
     flash.value = `La fiche de ${created.name} est créée.`
     allowLeave()
-    await router.push('/admin/clients')
+    await router.push(adminPath('/clients'))
   } catch (error) {
     if (error instanceof AdminApiError && error.status === 422 && Object.keys(error.fieldErrors).length > 0) {
       errors.value = mapClientApiErrors(error.fieldErrors)
@@ -77,7 +77,7 @@ async function submit() {
 
 <template>
   <div>
-    <NuxtLink to="/admin/clients" class="ad-back">
+    <NuxtLink :to="adminPath('/clients')" class="ad-back">
       <AdminIcon name="back" :size="18" />
       Tous les clients
     </NuxtLink>
@@ -101,7 +101,7 @@ async function submit() {
         <button type="submit" class="ad-btn ad-btn-primary" :disabled="saving">
           {{ saving ? 'Création…' : 'Créer la fiche' }}
         </button>
-        <NuxtLink to="/admin/clients" class="ad-btn ad-btn-secondary">Annuler</NuxtLink>
+        <NuxtLink :to="adminPath('/clients')" class="ad-btn ad-btn-secondary">Annuler</NuxtLink>
       </div>
     </form>
 

@@ -254,7 +254,7 @@ const nextBadgeText = computed(() => {
 
 <template>
   <div>
-    <NuxtLink to="/admin/clients" class="ad-back">
+    <NuxtLink :to="adminPath('/clients')" class="ad-back">
       <AdminIcon name="back" :size="16" />
       Tous les clients
     </NuxtLink>
@@ -264,7 +264,7 @@ const nextBadgeText = computed(() => {
     <div v-else-if="loadError || !item" class="ad-empty">
       <h2>Client introuvable.</h2>
       <p>{{ loadError || 'Ce client n’existe pas ou a été supprimée.' }}</p>
-      <NuxtLink to="/admin/clients" class="ad-btn ad-btn-primary">Retour aux clients</NuxtLink>
+      <NuxtLink :to="adminPath('/clients')" class="ad-btn ad-btn-primary">Retour aux clients</NuxtLink>
     </div>
 
     <template v-else>
@@ -279,10 +279,10 @@ const nextBadgeText = computed(() => {
         </div>
 
         <div class="ad-head-actions">
-          <NuxtLink v-if="isAdmin" :to="`/admin/factures/nouvelle?client=${item.id}`" class="ad-btn ad-btn-secondary">
+          <NuxtLink v-if="isAdmin" :to="adminPath(`/factures/nouvelle?client=${item.id}`)" class="ad-btn ad-btn-secondary">
             Faire une facture
           </NuxtLink>
-          <NuxtLink :to="`/admin/passages/nouveau?client=${item.id}`" class="ad-btn ad-btn-primary">
+          <NuxtLink :to="adminPath(`/passages/nouveau?client=${item.id}`)" class="ad-btn ad-btn-primary">
             <AdminIcon name="plus" :size="18" />
             Enregistrer un passage
           </NuxtLink>
@@ -339,7 +339,7 @@ const nextBadgeText = computed(() => {
             </div>
 
             <div v-if="isAdmin && recent.length > 0">
-              <NuxtLink :to="`/admin/passages?client=${item.id}&periode=all`" class="ad-btn ad-btn-secondary ad-btn-sm">
+              <NuxtLink :to="adminPath(`/passages?client=${item.id}&periode=all`)" class="ad-btn ad-btn-secondary ad-btn-sm">
                 Voir tous ses passages
               </NuxtLink>
             </div>
@@ -356,7 +356,7 @@ const nextBadgeText = computed(() => {
               <ul v-if="upcomingBookings.length" class="ad-sessions">
                 <li v-for="entry in upcomingBookings" :key="entry.id">
                   <span>
-                    <NuxtLink :to="`/admin/rendez-vous/${entry.id}`"><strong>{{ entry.service_name }}</strong></NuxtLink>
+                    <NuxtLink :to="adminPath(`/rendez-vous/${entry.id}`)"><strong>{{ entry.service_name }}</strong></NuxtLink>
                     <small class="ad-block">
                       {{ formatShortDate(splitScheduledAt(entry.scheduled_at)?.date ?? '') }} à {{ splitScheduledAt(entry.scheduled_at)?.time }}<template v-if="entry.staff_name"> · {{ entry.staff_name }}</template>
                     </small>
@@ -369,7 +369,7 @@ const nextBadgeText = computed(() => {
               <ul v-if="pastBookings.length" class="ad-sessions">
                 <li v-for="entry in pastBookings.slice(0, 8)" :key="entry.id">
                   <span>
-                    <NuxtLink :to="`/admin/rendez-vous/${entry.id}`"><strong>{{ entry.service_name }}</strong></NuxtLink>
+                    <NuxtLink :to="adminPath(`/rendez-vous/${entry.id}`)"><strong>{{ entry.service_name }}</strong></NuxtLink>
                     <small class="ad-block">
                       {{ formatShortDate(splitScheduledAt(entry.scheduled_at)?.date ?? '') }}<template v-if="entry.staff_name"> · {{ entry.staff_name }}</template>
                     </small>
@@ -421,14 +421,14 @@ const nextBadgeText = computed(() => {
                     {{ subscriptionState(sub, today) === 'active' ? `${sessionsLeftLabel(sessionsLeft(sub))} · jusqu’au ${formatShortDate(sub.ends_on)}` : SUBSCRIPTION_STATES[subscriptionState(sub, today)].label }}
                   </small>
                 </span>
-                <NuxtLink v-if="isAdmin" :to="`/admin/abonnements/${sub.id}`" class="ad-btn ad-btn-secondary ad-btn-sm" :aria-label="`Ouvrir l’abonnement ${sub.package_name}`">
+                <NuxtLink v-if="isAdmin" :to="adminPath(`/abonnements/${sub.id}`)" class="ad-btn ad-btn-secondary ad-btn-sm" :aria-label="`Ouvrir l’abonnement ${sub.package_name}`">
                   Ouvrir
                 </NuxtLink>
               </li>
             </ul>
 
             <div v-if="isAdmin">
-              <NuxtLink :to="`/admin/abonnements/nouveau?client=${item.id}`" class="ad-btn ad-btn-secondary ad-btn-sm">
+              <NuxtLink :to="adminPath(`/abonnements/nouveau?client=${item.id}`)" class="ad-btn ad-btn-secondary ad-btn-sm">
                 <AdminIcon name="plus" :size="16" />
                 Vendre un abonnement
               </NuxtLink>
@@ -485,7 +485,7 @@ const nextBadgeText = computed(() => {
 
               <div v-else class="ad-ref-readonly">
                 <p class="ad-label">Parrainé par</p>
-                <p v-if="info.referrer"><NuxtLink :to="`/admin/clients/${info.referrer.id}`">{{ info.referrer.name }}</NuxtLink></p>
+                <p v-if="info.referrer"><NuxtLink :to="adminPath(`/clients/${info.referrer.id}`)">{{ info.referrer.name }}</NuxtLink></p>
                 <p v-else class="ad-hint">Personne.</p>
                 <p class="ad-hint">Seul le gérant peut changer cela, car le client est déjà venu.</p>
               </div>
@@ -498,7 +498,7 @@ const nextBadgeText = computed(() => {
                   <ul class="ad-sessions">
                     <li v-for="referee in info.referees" :key="referee.id">
                       <span>
-                        <NuxtLink :to="`/admin/clients/${referee.id}`"><strong>{{ referee.name }}</strong></NuxtLink>
+                        <NuxtLink :to="adminPath(`/clients/${referee.id}`)"><strong>{{ referee.name }}</strong></NuxtLink>
                         <small class="ad-block">{{ referee.visits_count > 0 ? visitsLabel(referee.visits_count) : 'Pas encore venue' }}</small>
                       </span>
                     </li>
@@ -524,7 +524,7 @@ const nextBadgeText = computed(() => {
               </div>
               <p v-else-if="isAdmin" class="ad-hint">
                 Aucun palier de parrainage n’est défini.
-                <NuxtLink to="/admin/parrainage">Régler le parrainage</NuxtLink>
+                <NuxtLink :to="adminPath('/parrainage')">Régler le parrainage</NuxtLink>
               </p>
             </template>
 

@@ -1,20 +1,7 @@
 <script setup lang="ts">
 import { products as localProducts } from '~/data/products'
 import { productImageUrl } from '~/utils/safeImageUrl'
-
-type StockProduct = {
-  id: number
-  name: string
-  category: string | null
-  brand: string | null
-  description: string | null
-  sku: string
-  current_stock: number
-  unit_price: string
-  is_active: boolean
-  status: string
-  image: string | null
-}
+import type { StockProduct } from '~/composables/useShopStock'
 
 type DisplayProduct = {
   id: string
@@ -27,7 +14,7 @@ type DisplayProduct = {
   stock?: number
 }
 
-const config = useRuntimeConfig()
+const { load: loadShopStock } = useShopStock()
 
 const {
   items,
@@ -41,10 +28,14 @@ const {
 } = useCart()
 
 const {
-  isAuthenticated,
-  authHeaders,
+  isClient,
   initialize
 } = useAuth()
+const config = useRuntimeConfig()
+
+// Avec le vrai serveur, les produits et les stocks viennent de la session (GET /stock). Sans serveur (démonstration), ils viennent de
+// l'admin et se voient sans connexion : sinon un visiteur ne verrait jamais les produits ajoutés dans l'admin.
+const stockAvailable = computed(() => isClient.value || Boolean(config.public.adminMock))
 
 const remoteProducts = ref<StockProduct[]>([])
 const loadingProducts = ref(false)
@@ -53,7 +44,7 @@ const feedback = ref('')
 const quantities = reactive<Record<string, number>>({})
 
 const products = computed<DisplayProduct[]>(() => {
-  if (isAuthenticated.value && remoteProducts.value.length) {
+  if (stockAvailable.value && remoteProducts.value.length) {
     return remoteProducts.value
       .filter(product => product.is_active && product.status === 'actif')
       .map(product => ({
@@ -317,6 +308,11 @@ function add(product: DisplayProduct, event: MouseEvent) {
 }
 
 function addButtonLabel(product: DisplayProduct) {
+  // Rien en stock : « Stock épuisé ». « Stock maximal atteint » : tout le stock est déjà dans le panier.
+  if (product.stock === 0) {
+    return 'Stock épuisé'
+  }
+
   if (remainingStock(product) === 0) {
     return 'Stock maximal atteint'
   }
@@ -325,7 +321,7 @@ function addButtonLabel(product: DisplayProduct) {
 }
 
 async function loadStock() {
-  if (!isAuthenticated.value) {
+  if (!stockAvailable.value) {
     remoteProducts.value = []
     return
   }
@@ -334,10 +330,7 @@ async function loadStock() {
   productError.value = ''
 
   try {
-    const loadedProducts = await $fetch<StockProduct[]>(
-      `${config.public.apiBaseUrl}/stock`,
-      { headers: authHeaders() }
-    )
+    const loadedProducts = await loadShopStock()
 
     remoteProducts.value = loadedProducts
 
@@ -372,7 +365,7 @@ onMounted(async () => {
   await loadStock()
 })
 
-watch(isAuthenticated, loadStock)
+watch(stockAvailable, loadStock)
 
 useSeoMeta({
   title: 'Boutique',
@@ -387,12 +380,9 @@ useSeoMeta({
         <div>
           <p class="eyebrow">Boutique</p>
           <h1>Nos produits.</h1>
-          <p>
-            Préparez votre sélection. La connexion permet de consulter
-            les prix et les stocks réellement disponibles.
-          </p>
+          <p>Choisissez vos produits, puis finalisez votre commande depuis votre compte.</p>
 
-          <div v-if="!isAuthenticated" class="page-hero-actions">
+          <div v-if="!isClient" class="page-hero-actions">
             <NuxtLink
               :to="{ path: '/connexion', query: { redirect: '/boutique' } }"
               class="button button-secondary"
@@ -508,10 +498,14 @@ useSeoMeta({
                 <p
                   v-if="typeof product.stock === 'number'"
                   class="stock-indicator"
+                  :class="{ 'stock-indicator--out': product.stock === 0 }"
                 >
-                  {{ remainingStock(product) }} disponible{{
-                    remainingStock(product) > 1 ? 's' : ''
-                  }}
+                  <template v-if="product.stock === 0">Épuisé</template>
+                  <template v-else>
+                    {{ remainingStock(product) }} disponible{{
+                      remainingStock(product) > 1 ? 's' : ''
+                    }}
+                  </template>
                 </p>
 
                 <div class="quantity-price-row">
@@ -548,7 +542,7 @@ useSeoMeta({
                   <strong class="selected-price">
                     {{
                       formatPrice(
-                        product.price * selectedQuantity(product)
+                        product.price * Math.max(1, selectedQuantity(product))
                       )
                     }}
                   </strong>

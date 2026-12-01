@@ -196,7 +196,7 @@ async function submit() {
     done.value = true
     flash.value = `Abonnement vendu à ${client.name}.`
     allowLeave()
-    await router.push(created ? `/admin/abonnements/${created.id}` : '/admin/abonnements')
+    await router.push(created ? adminPath(`/abonnements/${created.id}`) : adminPath('/abonnements'))
   } catch (error) {
     if (error instanceof AdminApiError && error.status === 422 && Object.keys(error.fieldErrors).length > 0) {
       errors.value = mapSubscriptionApiErrors(error.fieldErrors)
@@ -213,7 +213,7 @@ async function submit() {
 
 <template>
   <div>
-    <NuxtLink to="/admin/abonnements" class="ad-back">
+    <NuxtLink :to="adminPath('/abonnements')" class="ad-back">
       <AdminIcon name="back" :size="18" />
       Tous les abonnements
     </NuxtLink>
@@ -229,7 +229,7 @@ async function submit() {
     <div v-if="!isAdmin" class="ad-card ad-empty">
       <h2>Réservé au gérant</h2>
       <p>Seul le gérant peut vendre un abonnement.</p>
-      <NuxtLink to="/admin" class="ad-btn ad-btn-secondary">Retour au tableau de bord</NuxtLink>
+      <NuxtLink :to="adminPath()" class="ad-btn ad-btn-secondary">Retour au tableau de bord</NuxtLink>
     </div>
 
     <template v-else>
@@ -238,7 +238,7 @@ async function submit() {
       <div v-if="!loadingLists && packageList.length === 0 && !listsError" class="ad-card ad-empty">
         <h2>Aucun forfait en vente.</h2>
         <p>Créez d’abord un forfait (soins, séances, durée), puis revenez ici pour le vendre à un client.</p>
-        <NuxtLink to="/admin/forfaits/nouveau" class="ad-btn ad-btn-primary">
+        <NuxtLink :to="adminPath('/forfaits/nouveau')" class="ad-btn ad-btn-primary">
           <AdminIcon name="plus" :size="18" />
           Créer un forfait
         </NuxtLink>
@@ -283,7 +283,7 @@ async function submit() {
               <p v-else id="a-client-hint" class="ad-hint" role="status">
                 <template v-if="searching">Recherche…</template>
                 <template v-else-if="clientSearch.trim().length >= 2 && matches.length === 0">
-                  Aucun client trouvé. <NuxtLink to="/admin/clients/nouveau">Créez sa fiche</NuxtLink>, puis revenez ici.
+                  Aucun client trouvé. <NuxtLink :to="adminPath('/clients/nouveau')">Créez sa fiche</NuxtLink>, puis revenez ici.
                 </template>
                 <template v-else>Tapez au moins 2 lettres de son nom, ou des chiffres de son numéro.</template>
               </p>
@@ -378,7 +378,7 @@ async function submit() {
           <button type="submit" class="ad-btn ad-btn-primary" :disabled="saving || loadingLists">
             {{ saving ? 'Enregistrement…' : 'Enregistrer la vente' }}
           </button>
-          <NuxtLink to="/admin/abonnements" class="ad-btn ad-btn-secondary">Annuler</NuxtLink>
+          <NuxtLink :to="adminPath('/abonnements')" class="ad-btn ad-btn-secondary">Annuler</NuxtLink>
         </div>
       </form>
     </template>

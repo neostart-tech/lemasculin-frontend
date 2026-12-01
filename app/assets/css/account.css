@@ -182,7 +182,6 @@
    Fond, halo ambre et vague LED reprennent l'accueil ; le grand « Sab » transparent vient de la réservation.
    ============================================================ */
 .auth-page {
-  --wave: clamp(44px, 5vw, 72px);
   --auth-pad: clamp(26px, 3.6vw, 48px);
 
   position: relative;
@@ -190,8 +189,8 @@
   align-items: center;
   isolation: isolate;
   overflow: hidden;
-  min-height: calc(100svh - 85px);
-  padding: clamp(32px, 5vw, 64px) 0 calc(var(--wave) + clamp(28px, 4vw, 56px));
+  min-height: 100svh;
+  padding: clamp(20px, 3vw, 40px) 0 clamp(24px, 4vw, 48px);
 }
 
 .auth-bg {
@@ -224,6 +223,21 @@
 }
 
 .auth-container { position: relative; }
+
+/* Seul lien de sortie de ces pages (il n'y a ni menu ni pied de page) */
+.auth-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin: 0 0 6px;
+  color: var(--color-ink);
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.auth-back:hover { text-decoration: underline; text-underline-offset: 4px; }
 
 .auth-stage {
   display: grid;
@@ -336,11 +350,8 @@ body main .auth-side h1 {
   content: '';
 }
 
-/* Vague LED du bas : même forme qu'à l'accueil, remplie de la couleur du pied de page */
-.auth-wave .sx-wave-fill { fill: var(--color-ink); }
-
 @media (max-width: 900px) {
-  .auth-page { min-height: 0; padding-bottom: calc(var(--wave) + 28px); }
+  .auth-page { padding-bottom: 28px; }
   .auth-stage { grid-template-columns: minmax(0, 1fr); }
   .auth-side { min-height: 0; gap: 10px; padding: 28px 22px 32px; }
   .auth-points,
@@ -351,17 +362,17 @@ body main .auth-side h1 {
 
 /* ---------- Cadre « grand » (espace équipe, ordinateur) ----------
    Même grille de 12 colonnes que les autres pages, mais plus haut : le cadre remplit la hauteur de l'écran
-   (moins le menu et la vague du bas), avec un peu plus d'air et un grand « Sab ». Les tailles de titres restent celles du site. */
+   (moins le lien de retour), avec un peu plus d'air et un grand « Sab ». Les tailles de titres restent celles du site. */
 @media (min-width: 901px) {
   .auth-page--large {
     --auth-pad: clamp(36px, 4.4vw, 64px);
 
-    padding-top: clamp(24px, 3.2vw, 44px);
-    padding-bottom: calc(var(--wave) + clamp(20px, 2.4vw, 32px));
+    padding-top: clamp(16px, 2vw, 28px);
+    padding-bottom: clamp(20px, 2.4vw, 32px);
   }
 
   .auth-page--large .auth-side {
-    min-height: clamp(620px, calc(100svh - var(--site-header-h, 85px) - 44px - var(--wave) - 32px), 780px);
+    min-height: clamp(620px, calc(100svh - 120px), 780px);
   }
 
   .auth-page--large .auth-lead { font-size: 1.1rem; }

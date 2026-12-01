@@ -84,7 +84,7 @@ async function load() {
       form.value = toForm(found)
     }
   } catch (error) {
-    loadError.value = error instanceof Error ? error.message : 'Le article ne peut pas être chargé.'
+    loadError.value = error instanceof Error ? error.message : 'L’article ne peut pas être chargé.'
   } finally {
     loading.value = false
   }
@@ -151,7 +151,7 @@ async function submit() {
     await articles.update(current.id, patch)
     flash.value = 'Article modifié.'
     allowLeave()
-    await router.push('/admin/conseils')
+    await router.push(adminPath('/conseils'))
   } catch (error) {
     if (error instanceof AdminApiError && error.status === 422 && Object.keys(error.fieldErrors).length > 0) {
       errors.value = mapArticleApiErrors(error.fieldErrors)
@@ -159,10 +159,10 @@ async function submit() {
       await focusFirstError()
     } else if (error instanceof AdminApiError && error.status === 413) {
       errors.value = { image: 'La photo est trop lourde pour le serveur. Choisissez une photo plus légère.' }
-      formError.value = 'Le article n’a pas été modifié.'
+      formError.value = 'L’article n’a pas été modifié.'
       await focusFirstError()
     } else {
-      formError.value = error instanceof Error ? error.message : 'Le article n’a pas pu être modifié.'
+      formError.value = error instanceof Error ? error.message : 'L’article n’a pas pu être modifié.'
     }
   } finally {
     saving.value = false
@@ -202,9 +202,9 @@ async function doRemove() {
     await articles.remove(current.id)
     flash.value = 'Article supprimé.'
     allowLeave()
-    await router.push('/admin/conseils')
+    await router.push(adminPath('/conseils'))
   } catch (error) {
-    formError.value = error instanceof Error ? error.message : 'Le article n’a pas pu être supprimé.'
+    formError.value = error instanceof Error ? error.message : 'L’article n’a pas pu être supprimé.'
   } finally {
     saving.value = false
   }
@@ -224,7 +224,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
 
 <template>
   <div>
-    <NuxtLink to="/admin/conseils" class="ad-back">
+    <NuxtLink :to="adminPath('/conseils')" class="ad-back">
       <AdminIcon name="back" :size="18" />
       Tous les articles
     </NuxtLink>
@@ -244,10 +244,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
     <div v-if="!isAdmin" class="ad-card ad-empty">
       <h2>Réservé au gérant</h2>
       <p>Seul le gérant peut modifier les articles du site.</p>
-      <NuxtLink to="/admin" class="ad-btn ad-btn-secondary">Retour au tableau de bord</NuxtLink>
+      <NuxtLink :to="adminPath()" class="ad-btn ad-btn-secondary">Retour au tableau de bord</NuxtLink>
     </div>
 
-    <p v-else-if="loading" class="ad-loading">Chargement du article…</p>
+    <p v-else-if="loading" class="ad-loading">Chargement de l’article…</p>
 
     <div v-else-if="loadError" class="ad-card ad-card-pad">
       <p class="ad-alert ad-alert-error" role="alert">{{ loadError }}</p>
@@ -256,8 +256,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
 
     <div v-else-if="notFound || !article || !form" class="ad-card ad-empty">
       <h2>Article introuvable</h2>
-      <p>Ce article n’existe pas ou a été supprimé.</p>
-      <NuxtLink to="/admin/conseils" class="ad-btn ad-btn-secondary">Retour aux articles</NuxtLink>
+      <p>Cet article n’existe pas ou a été supprimé.</p>
+      <NuxtLink :to="adminPath('/conseils')" class="ad-btn ad-btn-secondary">Retour aux articles</NuxtLink>
     </div>
 
     <form v-else class="ad-new" novalidate :aria-busy="saving" @submit.prevent="submit">
@@ -270,7 +270,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
           {{ saving ? 'Enregistrement…' : 'Enregistrer' }}
         </button>
         <button v-if="dirty" type="button" class="ad-btn ad-btn-secondary" :disabled="saving" @click="cancelChanges">Annuler les changements</button>
-        <NuxtLink v-else to="/admin/conseils" class="ad-btn ad-btn-secondary">Retour</NuxtLink>
+        <NuxtLink v-else :to="adminPath('/conseils')" class="ad-btn ad-btn-secondary">Retour</NuxtLink>
         <button id="a-remove" type="button" class="ad-btn ad-btn-danger ad-push" :disabled="saving" @click="askRemove">
           <AdminIcon name="trash" :size="18" />
           Supprimer
@@ -280,10 +280,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
 
     <div v-if="confirmRemove && article" class="ad-modal-back" @click.self="closeRemove">
       <div class="ad-modal" role="dialog" aria-modal="true" aria-labelledby="ad-remove-title">
-        <h2 id="ad-remove-title">Supprimer ce article ?</h2>
+        <h2 id="ad-remove-title">Supprimer cet article ?</h2>
         <p>« {{ article.title }} » sera supprimé définitivement. Si vous voulez seulement qu’il ne s’affiche plus sur le site, masquez-le plutôt.</p>
         <div class="ad-modal-actions">
-          <button ref="keepButton" type="button" class="ad-btn ad-btn-secondary" @click="closeRemove">Garder le article</button>
+          <button ref="keepButton" type="button" class="ad-btn ad-btn-secondary" @click="closeRemove">Garder l’article</button>
           <button type="button" class="ad-btn ad-btn-danger" @click="doRemove">Supprimer</button>
         </div>
       </div>
@@ -292,7 +292,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
     <div v-if="leaveOpen" class="ad-modal-back" @click.self="stay">
       <div class="ad-modal" role="dialog" aria-modal="true" aria-labelledby="ad-leave-title">
         <h2 id="ad-leave-title">Quitter sans enregistrer ?</h2>
-        <p>Vos modifications de ce article ne sont pas enregistrées. Si vous quittez, elles seront perdues.</p>
+        <p>Vos modifications de cet article ne sont pas enregistrées. Si vous quittez, elles seront perdues.</p>
         <div class="ad-modal-actions">
           <button ref="stayButton" type="button" class="ad-btn ad-btn-secondary" @click="stay">Rester ici</button>
           <button type="button" class="ad-btn ad-btn-danger" @click="leaveAnyway">Quitter sans enregistrer</button>

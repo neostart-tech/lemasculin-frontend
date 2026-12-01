@@ -15,6 +15,7 @@ const {
   loading,
   errorMessage,
   isAuthenticated,
+  isClient,
   isStaff,
   needsSalonChoice,
   salons,
@@ -35,16 +36,16 @@ const passwordError = ref('')
 watch(() => form.identifier, () => { identifierError.value = '' })
 watch(() => form.password, () => { passwordError.value = '' })
 
-// Page demandée avant la connexion (ex. /panier, ou /admin/rendez-vous pour l'équipe) ; sinon la page d'accueil de son rôle.
-// Sur la page « équipe », seule une page de l'administration est acceptée.
+// Page demandée avant la connexion (ex. /panier, ou une page de l'administration pour l'équipe) ; sinon la page d'accueil de son rôle.
+// Sur la page « équipe », seule une page de l'administration est acceptée ; sur celle des clients, jamais une page de l'administration.
 const requestedPath = computed(() => {
   const path = safeInternalRedirect(route.query.redirect)
-  return props.team && !(path === '/admin' || path.startsWith('/admin/')) ? '' : path
+  return props.team !== isAdminPath(path) ? '' : path
 })
 const linkQuery = computed(() => (requestedPath.value && !props.team ? { redirect: requestedPath.value } : {}))
 
 // Page où l'on arrive après la connexion : celle demandée, sinon l'accueil de son rôle (jamais une page de connexion, pour ne pas tourner en rond).
-const loginPaths = ['/connexion', '/admin/connexion']
+const loginPaths = ['/connexion', adminPath('/connexion')]
 const landing = computed(() => {
   const wanted = requestedPath.value.split(/[?#]/)[0] ?? ''
   return requestedPath.value && !loginPaths.includes(wanted) ? requestedPath.value : defaultLanding(user.value?.role)
@@ -63,19 +64,18 @@ async function enter() {
   }
 }
 
-// Compte de client qui se connecte sur la page de l'équipe : on le lui dit, sans le déconnecter.
-const notTeam = computed(() => Boolean(props.team) && isAuthenticated.value && !isStaff.value)
-
-// Une personne de l'équipe déjà connecté n'a rien à faire ici : elle est envoyée tout de suite vers l'administration.
-const session = computed(() => isAuthenticated.value && !isStaff.value && !redirecting.value)
+// Page des clients : un client déjà connecté voit « Bonjour ». Une session d'équipe n'est pas une session de client (le site public l'ignore),
+// et la page de l'équipe, elle, ne parle jamais d'un compte de client : chaque compte n'entre que par sa page.
+const session = computed(() => !props.team && isClient.value && !redirecting.value)
 
 // L'état de la session peut arriver après l'affichage de la page (avec le vrai serveur, il faut d'abord demander « qui suis-je ? ») :
 // on surveille donc le changement, au lieu de regarder une seule fois.
 // Un compte qui gère plusieurs salons (ex. Sab et Le Masculin) doit d'abord choisir lequel ouvrir : il reste ici, sur l'écran « Quel salon ouvrir ? ».
 const choosing = computed(() => Boolean(props.team) && isAuthenticated.value && isStaff.value && needsSalonChoice.value)
 
+// Page de l'équipe : une personne de l'équipe déjà connectée est envoyée tout de suite vers l'administration.
 watch(
-  () => import.meta.client && isAuthenticated.value && isStaff.value && !needsSalonChoice.value,
+  () => import.meta.client && Boolean(props.team) && isAuthenticated.value && isStaff.value && !needsSalonChoice.value,
   (ready) => {
     if (ready && !redirecting.value) void enter()
   },
@@ -98,7 +98,7 @@ async function submit() {
 
   // Dès l'envoi : le formulaire reste à l'écran jusqu'à l'arrivée sur la nouvelle page (sinon la page « Bonjour » apparaît un instant).
   redirecting.value = true
-  const success = await login(identifier, form.password)
+  const success = await login(identifier, form.password, props.team ? 'staff' : 'client')
 
   if (success && props.team && isStaff.value && needsSalonChoice.value) {
     // Plusieurs salons : on affiche les cartes (le choix fait entrer dans l'administration, voir la surveillance plus haut).
@@ -140,9 +140,6 @@ const points = computed(() => (choosing.value
     <template #lead>
       <template v-if="choosing">
         Votre compte gère plusieurs salons. Ouvrez celui que vous voulez ; vous pourrez en changer à tout moment depuis le menu de l’administration, sans vous reconnecter.
-      </template>
-      <template v-else-if="notTeam">
-        Ce compte est celui d’un client : il n’ouvre pas l’administration. Vous pouvez retrouver vos rendez-vous et vos factures dans votre espace.
       </template>
       <template v-else-if="session">
         Vous êtes connecté. Retrouvez vos rendez-vous, vos factures et vos avantages dans votre espace.

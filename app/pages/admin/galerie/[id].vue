@@ -99,7 +99,7 @@ async function submit() {
     await gallery.update(current.id, patch)
     flash.value = 'Photo modifiée.'
     allowLeave()
-    await router.push('/admin/galerie')
+    await router.push(adminPath('/galerie'))
   } catch (error) {
     if (error instanceof AdminApiError && error.status === 422 && Object.keys(error.fieldErrors).length > 0) {
       errors.value = mapGalleryApiErrors(error.fieldErrors)
@@ -140,7 +140,7 @@ async function doRemove() {
     await gallery.remove(current.id)
     flash.value = 'Photo supprimée de la galerie.'
     allowLeave()
-    await router.push('/admin/galerie')
+    await router.push(adminPath('/galerie'))
   } catch (error) {
     formError.value = error instanceof Error ? error.message : 'La photo n’a pas pu être supprimée.'
   } finally {
@@ -162,7 +162,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
 
 <template>
   <div>
-    <NuxtLink to="/admin/galerie" class="ad-back">
+    <NuxtLink :to="adminPath('/galerie')" class="ad-back">
       <AdminIcon name="back" :size="18" />
       Toute la galerie
     </NuxtLink>
@@ -177,7 +177,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
     <div v-if="!isAdmin" class="ad-card ad-empty">
       <h2>Réservé au gérant</h2>
       <p>Seul le gérant peut modifier la galerie du site.</p>
-      <NuxtLink to="/admin" class="ad-btn ad-btn-secondary">Retour au tableau de bord</NuxtLink>
+      <NuxtLink :to="adminPath()" class="ad-btn ad-btn-secondary">Retour au tableau de bord</NuxtLink>
     </div>
 
     <p v-else-if="loading" class="ad-loading">Chargement de la photo…</p>
@@ -190,7 +190,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
     <div v-else-if="notFound || !photo" class="ad-card ad-empty">
       <h2>Photo introuvable</h2>
       <p>Cette photo n’existe pas ou a été supprimée de la galerie.</p>
-      <NuxtLink to="/admin/galerie" class="ad-btn ad-btn-secondary">Retour à la galerie</NuxtLink>
+      <NuxtLink :to="adminPath('/galerie')" class="ad-btn ad-btn-secondary">Retour à la galerie</NuxtLink>
     </div>
 
     <form v-else class="ad-gal-edit" novalidate @submit.prevent="submit">
@@ -218,7 +218,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
         <button type="submit" class="ad-btn ad-btn-primary" :disabled="saving || !dirty">
           {{ saving ? 'Enregistrement…' : 'Enregistrer' }}
         </button>
-        <NuxtLink to="/admin/galerie" class="ad-btn ad-btn-secondary">Annuler</NuxtLink>
+        <NuxtLink :to="adminPath('/galerie')" class="ad-btn ad-btn-secondary">Annuler</NuxtLink>
         <button id="g-remove" type="button" class="ad-btn ad-btn-danger ad-push" :disabled="saving" @click="askRemove">
           <AdminIcon name="trash" :size="18" />
           Supprimer de la galerie

@@ -387,3 +387,9 @@ h1,.page-hero h1{font-size:clamp(2.3rem,4.8vw,4.1rem);line-height:1.08;text-wrap
 body main .sx-masculin .sx-masculin-photos{filter:none}
 body main .sx-masculin .sx-masculin-photos li{box-shadow:0 0 0 1px rgba(194,140,101,.6)}
 body main .sx-masculin .sx-offers li{border-color:rgba(194,140,101,.55)}
+
+/* Conseils / Journal sur l'accueil : trois cartes d'article, puis le lien vers la liste complète */
+.sx-advice-grid{align-items:start}
+body main .sx-advice .article-card h3{font-size:var(--t-card);line-height:1.12}
+.sx-advice .article-photo{height:clamp(200px,22vw,260px)}
+.sx-advice-more{display:flex;justify-content:center;margin:clamp(28px,4vw,44px) 0 0}

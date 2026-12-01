@@ -1,4 +1,6 @@
 <script setup lang="ts">
+definePageMeta({ layout: 'auth' })
+
 import { AccountApiError, useAccountPublicApi } from '~/services/account-api'
 import type { RegisterErrors, RegisterInput } from '~/types/account'
 import { mapAccountApiErrors, validateRegister } from '~/utils/account'
@@ -7,7 +9,8 @@ import { defaultLanding, safeInternalRedirect } from '~/utils/safeRedirect'
 const route = useRoute()
 const router = useRouter()
 const { register } = useAccountPublicApi()
-const { isAuthenticated, user, initialize, startSession } = useAuth()
+// Une session d'équipe n'est pas une session de client : sur cette page, seul un client connecté est « déjà connecté ».
+const { isClient: isAuthenticated, user, initialize, startSession } = useAuth()
 
 // Comme sur la réservation : prénom et nom séparés. Le compte garde « Prénom Nom ».
 const form = reactive({ prenom: '', nom: '', phone: '', email: '', password: '', password_confirmation: '' })

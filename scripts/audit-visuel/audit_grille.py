@@ -15,9 +15,10 @@ import os, sys, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from seed_client import client_init_script
 from playwright.sync_api import sync_playwright
+ADM = os.environ.get('ADMIN_BASE', '/masculin/administrateur')  # adresse de l'administration (NUXT_PUBLIC_ADMIN_PATH)
 
 BASE = os.environ.get('MASC_URL', os.environ.get('SAB_URL', 'http://localhost:3061'))
-PAGES = ['/', '/services', '/boutique', '/a-propos', '/conseils', '/club', '/contact', '/reservation', '/panier', '/connexion', '/admin/connexion', '/inscription', '/mot-de-passe-oublie', '/mon-espace', '/mon-espace/adresses', '/mon-espace/commandes', '/mon-espace/commandes/1', '/paiement/2']
+PAGES = ['/', '/services', '/boutique', '/a-propos', '/conseils', '/club', '/contact', '/reservation', '/panier', '/connexion', ADM + '/connexion', '/inscription', '/mot-de-passe-oublie', '/mon-espace', '/mon-espace/adresses', '/mon-espace/commandes', '/mon-espace/commandes/1', '/paiement/2']
 W = int(sys.argv[1]) if len(sys.argv) > 1 else 1440
 GUTTER = 24
 TOL = 1.5

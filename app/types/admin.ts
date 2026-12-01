@@ -359,12 +359,18 @@ export type AdminUser = {
   name: string
   email: string
   role: StaffRole
+  /** Poste dans le salon (« Coiffeur », « Barbier »…) : dit « employé de quoi ». Vide = non précisé. */
+  job_title: string
+  /** Soins que cette personne réalise (identifiants du catalogue). Vide = non précisé. */
+  service_ids: number[]
 }
 
 export type UserFormValues = {
   name: string
   email: string
   role: StaffRole
+  job_title: string
+  service_ids: number[]
   /** Mot de passe : obligatoire pour un nouveau compte ; à la modification, vide = inchangé. */
   password: string
 }
@@ -789,7 +795,7 @@ export type ClientReferral = {
 /* ---------- Facturation (propositions à valider avec l'API) ---------- */
 
 /** Moyens de paiement acceptés. `cash` (espèces) est un ajout : il reste le plus courant au salon. */
-export type PaymentMethodId = 'mixx' | 'moov' | 'card' | 'cash'
+export type PaymentMethodId = 'mixx' | 'moov' | 'xpress' | 'card' | 'cash'
 
 export type InvoiceStatus = 'unpaid' | 'paid' | 'cancelled'
 
@@ -873,3 +879,35 @@ export type InvoiceListQuery = {
   page?: number
   per_page?: number
 }
+
+/* ---------- Messages reçus par le site (formulaire de contact, inscription à la lettre d'information) ---------- */
+
+export type MessageKind = 'contact' | 'newsletter'
+export type MessageStatus = 'new' | 'read' | 'answered'
+
+export type AdminMessage = {
+  id: number
+  kind: MessageKind
+  name: string
+  email: string
+  phone: string
+  subject: string
+  message: string
+  status: MessageStatus
+  /** Compte en ligne de la personne qui a écrit (connectée au moment de l'envoi) ; null = visiteur sans compte. */
+  account_id: number | null
+  /** Date et heure d'envoi (ISO 8601). */
+  created_at: string
+}
+
+/** Ce que le site envoie (le visiteur ne choisit ni l'état ni la date). */
+export type MessageInput = {
+  kind: MessageKind
+  name: string
+  email: string
+  phone: string
+  subject: string
+  message: string
+}
+
+export type MessageFormErrors = Partial<Record<'name' | 'email' | 'phone' | 'message', string>>

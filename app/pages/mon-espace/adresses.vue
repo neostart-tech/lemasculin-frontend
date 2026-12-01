@@ -105,7 +105,7 @@ async function remove(address: DeliveryAddress) {
         <h1>Compte de l’équipe</h1>
         <p>Les adresses de livraison sont réservées aux clients. Retrouvez votre travail dans l’administration.</p>
         <div class="login-actions">
-          <NuxtLink to="/admin" class="button button-primary login-primary-action">Ouvrir l’administration</NuxtLink>
+          <NuxtLink :to="adminPath()" class="button button-primary login-primary-action">Ouvrir l’administration</NuxtLink>
         </div>
       </div>
 

@@ -46,7 +46,7 @@ function printDoc() {
 <template>
   <section class="acc-page">
     <div class="container">
-      <p v-if="isStaff" class="acc-notice">Cette page est réservée aux clients. <NuxtLink to="/admin/factures" class="acc-action">Voir les factures dans l’administration</NuxtLink></p>
+      <p v-if="isStaff" class="acc-notice">Cette page est réservée aux clients. <NuxtLink :to="adminPath('/factures')" class="acc-action">Voir les factures dans l’administration</NuxtLink></p>
       <p v-else-if="loading" class="acc-loading" role="status">Chargement de la facture…</p>
 
       <div v-else-if="loadError || !item" class="acc-error-card" role="alert">

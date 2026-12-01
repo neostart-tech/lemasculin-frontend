@@ -1882,3 +1882,73 @@ td.ad-money, th.ad-money { text-align: right; }
   .ad-main, .ad-content { display: block; margin: 0; padding: 0; background: #fff; }
   @page { size: A4; margin: 16mm; }
 }
+
+/* ---------- Messages du site (page « Messages », carte du tableau de bord) ---------- */
+
+.ad-tag-ok { border-color: transparent; background: var(--ad-ok-bg); color: var(--ad-ok-text); }
+
+.ad-msgs-top { display: grid; gap: 10px; padding: 16px 16px 4px; }
+.ad-msgs-top .ad-count { padding: 0; }
+.ad-msgs-n { margin-left: 4px; opacity: .75; font-weight: 500; }
+.ad-msgs-none { margin: 0; padding: 18px 16px 22px; }
+
+.ad-msg-list { margin: 0; padding: 8px 0 0; list-style: none; }
+.ad-msg { border-top: 1px solid var(--ad-line); }
+.ad-msg:first-child { border-top: 0; }
+.ad-msg.is-new { box-shadow: inset 3px 0 0 var(--ad-primary); }
+
+.ad-msg-head {
+  display: grid;
+  width: 100%;
+  gap: 4px 16px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  padding: 14px 16px;
+  font: inherit;
+  text-align: left;
+}
+
+.ad-msg-head:hover { background: var(--ad-hover-row); }
+.ad-msg-head:focus-visible { outline: 2px solid var(--ad-focus); outline-offset: -2px; }
+.ad-msg-who { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; }
+.ad-msg-who strong { overflow-wrap: anywhere; }
+.ad-msg.is-new .ad-msg-who strong { font-weight: 700; }
+.ad-msg-snippet { grid-column: 1; min-width: 0; overflow: hidden; color: var(--ad-muted); font-size: .92rem; text-overflow: ellipsis; white-space: nowrap; }
+.ad-msg-date { grid-column: 2; grid-row: 1; align-self: center; white-space: nowrap; }
+
+.ad-msg-body { display: grid; gap: 14px; padding: 4px 16px 20px; }
+.ad-msg-meta { display: grid; gap: 10px 24px; margin: 0; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+.ad-msg-meta dt { color: var(--ad-muted); font-size: .72rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.ad-msg-meta dd { margin: 2px 0 0; overflow-wrap: anywhere; }
+.ad-msg-meta a { color: var(--ad-red-text); text-underline-offset: 3px; }
+.ad-msg-subject { margin: 0; }
+.ad-msg-text { margin: 0; padding: 14px 16px; border-radius: 12px; background: var(--ad-bg); line-height: 1.6; overflow-wrap: anywhere; white-space: pre-wrap; }
+.ad-msg-actions { flex-wrap: wrap; }
+
+@media (max-width: 720px) {
+  .ad-msg-head { grid-template-columns: minmax(0, 1fr); }
+  .ad-msg-date { grid-column: 1; grid-row: auto; }
+  .ad-msg-actions .ad-btn-sm { min-height: 44px; }
+}
+
+/* Carte « Derniers messages » du tableau de bord */
+.ad-dash-msgs { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.ad-dash-msgs a { display: grid; gap: 2px 12px; grid-template-columns: minmax(0, 1fr) auto; border-radius: 12px; color: inherit; padding: 10px 12px; text-decoration: none; }
+.ad-dash-msgs a:hover { background: var(--ad-hover-row); }
+.ad-dash-msgs a:focus-visible { outline: 2px solid var(--ad-focus); outline-offset: 1px; }
+.ad-dash-msgs strong { display: flex; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.ad-dash-msgs .ad-dash-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--ad-primary); }
+.ad-dash-msgs span.ad-dash-snippet { grid-column: 1; overflow: hidden; color: var(--ad-muted); font-size: .88rem; text-overflow: ellipsis; white-space: nowrap; }
+.ad-dash-msgs .ad-dash-when { grid-column: 2; grid-row: 1; align-self: center; color: var(--ad-muted); font-size: .8rem; white-space: nowrap; }
+
+/* ---------- Comptes en ligne ---------- */
+
+.ad-accounts-search { display: block; }
+.ad-accounts-search input { width: 100%; }
+.ad-accounts-note { margin: 0; padding: 14px 16px 18px; }
+
+.ad-user-job { font-size: .95rem; font-weight: 600; }
+.ad-user-cell .ad-tag { justify-self: start; }

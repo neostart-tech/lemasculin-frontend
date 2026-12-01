@@ -3,6 +3,7 @@ import type {
   AccountProfile,
   AddressInput,
   AdminAccount,
+  AdminAccountRow,
   ClientAccounts,
   DeliveryAddress,
   LoginIdentifier,
@@ -30,6 +31,7 @@ import {
   ADDRESS_LIMITS,
   normalizeAddresses,
   normalizeAdminAccount,
+  normalizeAdminAccountList,
   normalizeClientAccounts,
   normalizeOverview,
   normalizeProfile,
@@ -604,6 +606,8 @@ export function useAccountApi(): AccountApi {
 /* -------------------------------------------------------------------------- */
 
 export type AdminAccountsApi = {
+  /** GET /admin/accounts : tous les comptes en ligne (gérant seulement), avec la fiche client reliée s'il y en a une. */
+  list(): Promise<AdminAccountRow[]>
   /** GET /admin/clients/{id}/accounts : comptes reliés + comptes en attente qui utilisent le même numéro. */
   forClient(clientId: number): Promise<ClientAccounts>
   /** POST /admin/accounts/{id}/link { client_id } : le gérant a vérifié qui est le client. */
@@ -624,6 +628,11 @@ export function useAdminAccountsApi(): AdminAccountsApi {
     const call = useSessionCaller()
 
     return {
+      async list() {
+        const rows = normalizeAdminAccountList(await call<unknown>('/admin/accounts', { method: 'GET', query: { per_page: 100 } }))
+        if (!rows) throw new AccountApiError('Les comptes en ligne ne peuvent pas être chargés pour le moment.', 502)
+        return rows
+      },
       async forClient(clientId) {
         const accounts = normalizeClientAccounts(await call<unknown>(`/admin/clients/${clientId}/accounts`, { method: 'GET' }))
         if (!accounts) throw new AccountApiError('Les comptes de ce client ne peuvent pas être chargés pour le moment.', 502)
@@ -662,6 +671,18 @@ export function useAdminAccountsApi(): AdminAccountsApi {
     normalizeAdminAccount({ id: account.id, name: account.name, email: account.email, phone: account.phone, active: account.active, created_at: account.created_at })!
 
   return {
+    async list() {
+      await pause()
+      assertAdmin()
+      const clients = readStored<MockClient>(MOCK_CLIENTS_KEY)
+      return readAccounts()
+        .map((account): AdminAccountRow => {
+          const client = account.client_id === null ? undefined : clients.find(item => item.id === account.client_id)
+          return { ...toAdmin(account), client_id: client ? client.id : null, client_name: client ? client.name : '' }
+        })
+        .sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? '') || b.id - a.id)
+    },
+
     async forClient(clientId) {
       await pause()
       assertAdmin()

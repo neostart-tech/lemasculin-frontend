@@ -98,7 +98,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
         <h1 class="ad-title">Le <em>parrainage.</em></h1>
         <p class="ad-lead">Remerciez les clients qui en amènent d’autres. Vous choisissez les paliers et les réductions.</p>
       </div>
-      <NuxtLink v-if="isAdmin" to="/admin/parrainage/nouveau" class="ad-btn ad-btn-primary">
+      <NuxtLink v-if="isAdmin" :to="adminPath('/parrainage/nouveau')" class="ad-btn ad-btn-primary">
         <AdminIcon name="plus" :size="18" />
         Nouveau palier
       </NuxtLink>
@@ -107,7 +107,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
     <div v-if="!isAdmin" class="ad-card ad-empty">
       <h2>Réservé au gérant</h2>
       <p>Seul le gérant règle le parrainage. À la caisse, la réduction apparaît toute seule quand un client y a droit.</p>
-      <NuxtLink to="/admin" class="ad-btn ad-btn-secondary">Retour au tableau de bord</NuxtLink>
+      <NuxtLink :to="adminPath()" class="ad-btn ad-btn-secondary">Retour au tableau de bord</NuxtLink>
     </div>
 
     <template v-else>
@@ -135,7 +135,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
       <div v-else-if="tiers.length === 0" class="ad-card ad-empty">
         <h2>Aucun palier pour l’instant.</h2>
         <p>Choisissez vous-même combien de clients parrainés donnent droit à une réduction, et de combien.</p>
-        <NuxtLink to="/admin/parrainage/nouveau" class="ad-btn ad-btn-primary">Ajouter le premier palier</NuxtLink>
+        <NuxtLink :to="adminPath('/parrainage/nouveau')" class="ad-btn ad-btn-primary">Ajouter le premier palier</NuxtLink>
       </div>
 
       <section v-else class="ad-card ad-card-pad" aria-labelledby="ad-tiers-title">
@@ -148,7 +148,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
               <small class="ad-block">{{ discountLabel(tier) }} de réduction, une seule fois</small>
             </span>
             <span class="ad-tier-actions">
-              <NuxtLink :to="`/admin/parrainage/${tier.id}`" class="ad-btn ad-btn-secondary ad-btn-sm" :aria-label="`Modifier le palier : ${tierThreshold(tier)}`">Modifier</NuxtLink>
+              <NuxtLink :to="adminPath(`/parrainage/${tier.id}`)" class="ad-btn ad-btn-secondary ad-btn-sm" :aria-label="`Modifier le palier : ${tierThreshold(tier)}`">Modifier</NuxtLink>
               <button type="button" class="ad-btn ad-btn-danger ad-btn-sm" :aria-label="`Supprimer le palier : ${tierThreshold(tier)}`" @click="askRemove(tier, $event)">Supprimer</button>
             </span>
           </li>

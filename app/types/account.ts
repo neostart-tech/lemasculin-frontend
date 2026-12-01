@@ -88,6 +88,12 @@ export type AdminAccount = {
   created_at: string | null
 }
 
+/** Un compte en ligne dans la liste du gérant : avec la fiche client à laquelle il est relié (aucune = pas encore reliée). */
+export type AdminAccountRow = AdminAccount & {
+  client_id: number | null
+  client_name: string
+}
+
 /** Comptes reliés à une fiche, et comptes en attente qui utilisent le même numéro. */
 export type ClientAccounts = {
   linked: AdminAccount[]

@@ -1,3 +1,5 @@
+import { adminPath } from './adminPath'
+
 /**
  * Adresse de retour après connexion : seulement une page de ce site (jamais un autre site).
  * Renvoie une chaîne vide si l'adresse n'est pas sûre ou absente : l'appelant choisit alors la page par défaut.
@@ -39,5 +41,5 @@ export function safeInternalRedirect(value: unknown): string {
 
 /** Page par défaut après connexion : l'administration pour l'équipe, « Mon espace » pour un client. */
 export function defaultLanding(role: string | undefined): string {
-  return role === 'admin' || role === 'employee' ? '/admin' : '/mon-espace'
+  return role === 'admin' || role === 'employee' ? adminPath() : '/mon-espace'
 }

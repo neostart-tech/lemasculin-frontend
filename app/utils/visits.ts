@@ -78,7 +78,7 @@ export function normalizeVisit(payload: unknown): AdminVisit | null {
     subscription_id: positiveInt(raw.subscription_id),
     discount_amount: discount !== '' && Number.isFinite(Number(discount)) && Number(discount) > 0 ? discount : null,
     referral_tier_id: positiveInt(raw.referral_tier_id),
-    payment_method: (['mixx', 'moov', 'card', 'cash'] as const).find(method => method === raw.payment_method) ?? null,
+    payment_method: (['mixx', 'moov', 'xpress', 'card', 'cash'] as const).find(method => method === raw.payment_method) ?? null,
     created_at: text(raw.created_at) || null
   }
 }

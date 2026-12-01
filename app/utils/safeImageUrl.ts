@@ -1,6 +1,8 @@
 const DEFAULT_IMAGE_URL = '/images/masculin/salon-cuir-1320.webp'
 
 const SCHEME_PATTERN = /^[A-Za-z][A-Za-z\d+.-]*:/
+// Photo envoyée depuis l'admin de démonstration (gardée dans le navigateur) : seulement une vraie image JPG, PNG ou WebP, jamais un SVG ni un autre type.
+const RASTER_DATA_URL_PATTERN = /^data:image\/(?:png|jpe?g|webp);base64,[A-Za-z\d+/]+={0,2}$/
 const CONTROL_CHARACTER_PATTERN = /[\u0000-\u001f\u007f]/
 const LOCAL_HOSTS = new Set([
   'localhost',
@@ -31,6 +33,10 @@ export function normalizeImageUrl(
     candidate.startsWith('//')
   ) {
     return safeFallback
+  }
+
+  if (RASTER_DATA_URL_PATTERN.test(candidate)) {
+    return candidate
   }
 
   if (!SCHEME_PATTERN.test(candidate)) {

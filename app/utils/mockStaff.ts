@@ -1,7 +1,8 @@
 // Sans serveur (NUXT_PUBLIC_ADMIN_MOCK=true) seulement : trois comptes d'équipe pour essayer l'administration
-// avec le formulaire de connexion normal (/admin/connexion). Adresses fictives en « .local ».
+// avec le formulaire de connexion de l'équipe (adresse de l'administration + /connexion, voir NUXT_PUBLIC_ADMIN_PATH). Adresses fictives en « .local ».
 // Avec le vrai serveur ces comptes n'existent pas : c'est le back qui crée les vrais comptes du gérant et des employés.
-import type { AccessibleSalon } from '~/types/salon'
+// Import relatif : ce fichier est aussi lu par modules/dev-demo-check.ts (message de démarrage), où l'alias « ~ » n'existe pas.
+import type { AccessibleSalon } from '../types/salon'
 
 export type MockStaffRole = 'admin' | 'employee'
 

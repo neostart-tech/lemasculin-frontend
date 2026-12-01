@@ -85,7 +85,7 @@ export default defineNuxtPlugin((nuxtApp) => {
     observer?.disconnect()
     watcher?.disconnect()
     // Pages publiques seulement : l'admin n'a pas d'animation d'arrivée.
-    const isAdmin = window.location.pathname.startsWith('/admin')
+    const isAdmin = isAdminPath(window.location.pathname)
     if (reduced || isAdmin) {
       root.classList.remove('reveal-on')
       return

@@ -221,7 +221,7 @@ function statusLabel(status: string): string {
 }
 const timeRange = (event: PlanEvent) => `${minutesToTime(event.start)} – ${minutesToTime(event.end)}`
 function newLink(column: Column, minute: number) {
-  return { path: '/admin/rendez-vous/nouveau', query: { date: column.date, heure: minutesToTime(minute), ...(column.staffId ? { staff: String(column.staffId) } : {}) } }
+  return { path: adminPath('/rendez-vous/nouveau'), query: { date: column.date, heure: minutesToTime(minute), ...(column.staffId ? { staff: String(column.staffId) } : {}) } }
 }
 </script>
 
@@ -234,7 +234,7 @@ function newLink(column: Column, minute: number) {
         <p class="ad-lead">Les rendez-vous {{ mode === 'week' ? 'de la semaine' : 'du jour' }}. Un client appelle ? Cliquez une case vide pour l’ajouter.</p>
       </div>
 
-      <NuxtLink to="/admin/rendez-vous/nouveau" class="ad-btn ad-btn-primary" title="Pour un client qui appelle, écrit sur WhatsApp ou passe au salon">
+      <NuxtLink :to="adminPath('/rendez-vous/nouveau')" class="ad-btn ad-btn-primary" title="Pour un client qui appelle, écrit sur WhatsApp ou passe au salon">
         <AdminIcon name="plus" :size="18" />
         Ajouter un rendez-vous
       </NuxtLink>
@@ -308,7 +308,7 @@ function newLink(column: Column, minute: number) {
             <NuxtLink
               v-for="event in column.placed"
               :key="event.id"
-              :to="`/admin/rendez-vous/${event.id}`"
+              :to="adminPath(`/rendez-vous/${event.id}`)"
               class="pl-ev"
               :class="[`is-${event.status}`, `is-${blockSize(event)}`]"
               :style="blockStyle(event, hours.start)"
@@ -347,7 +347,7 @@ function newLink(column: Column, minute: number) {
 
         <ul v-if="listEvents.length" class="pl-items">
           <li v-for="event in listEvents" :key="event.id">
-            <NuxtLink :to="`/admin/rendez-vous/${event.id}`" class="pl-item" :class="`is-${event.status}`">
+            <NuxtLink :to="adminPath(`/rendez-vous/${event.id}`)" class="pl-item" :class="`is-${event.status}`">
               <span class="pl-item-time">{{ minutesToTime(event.start) }}<small>{{ minutesToTime(event.end) }}</small></span>
               <span class="pl-item-main">
                 <strong>{{ event.nom }}</strong>

@@ -171,7 +171,7 @@ async function toggleActive(item: AdminPackage) {
         <p class="ad-lead">Un forfait = des séances à un prix, pendant une durée. Il sert à vendre un abonnement à un client. Vous choisissez lesquels sont affichés sur le site, autant que vous voulez.</p>
       </div>
 
-      <NuxtLink v-if="isAdmin" to="/admin/forfaits/nouveau" class="ad-btn ad-btn-primary">
+      <NuxtLink v-if="isAdmin" :to="adminPath('/forfaits/nouveau')" class="ad-btn ad-btn-primary">
         <AdminIcon name="plus" :size="18" />
         Nouveau forfait
       </NuxtLink>
@@ -180,7 +180,7 @@ async function toggleActive(item: AdminPackage) {
     <div v-if="!isAdmin" class="ad-card ad-empty">
       <h2>Réservé au gérant</h2>
       <p>Seul le gérant peut créer et modifier les forfaits.</p>
-      <NuxtLink to="/admin" class="ad-btn ad-btn-secondary">Retour au tableau de bord</NuxtLink>
+      <NuxtLink :to="adminPath()" class="ad-btn ad-btn-secondary">Retour au tableau de bord</NuxtLink>
     </div>
 
     <template v-else>
@@ -214,8 +214,8 @@ async function toggleActive(item: AdminPackage) {
         <div v-else-if="result && result.data.length === 0" class="ad-empty">
           <h2>{{ hasFilter ? 'Aucun résultat.' : 'Aucun forfait pour le moment.' }}</h2>
           <p v-if="hasFilter">Aucun forfait ne correspond. Essayez d’autres mots ou retirez le filtre.</p>
-          <p v-else>Créez un forfait avec les soins, le nombre de séances et la durée. Les prix sont à vous de les indiquer : rien n’est inventé.</p>
-          <NuxtLink v-if="!hasFilter" to="/admin/forfaits/nouveau" class="ad-btn ad-btn-primary">
+          <p v-else>Créez un forfait avec les soins, le nombre de séances et la durée.</p>
+          <NuxtLink v-if="!hasFilter" :to="adminPath('/forfaits/nouveau')" class="ad-btn ad-btn-primary">
             <AdminIcon name="plus" :size="18" />
             Créer le premier forfait
           </NuxtLink>
@@ -259,7 +259,7 @@ async function toggleActive(item: AdminPackage) {
 
                   <td class="ad-cell-full ad-right">
                     <div class="ad-actions ad-actions-wrap">
-                      <NuxtLink :to="`/admin/forfaits/${item.id}`" class="ad-btn ad-btn-secondary ad-btn-sm" :aria-label="`Modifier ${item.name}`">
+                      <NuxtLink :to="adminPath(`/forfaits/${item.id}`)" class="ad-btn ad-btn-secondary ad-btn-sm" :aria-label="`Modifier ${item.name}`">
                         <AdminIcon name="edit" :size="16" />
                         Modifier
                       </NuxtLink>

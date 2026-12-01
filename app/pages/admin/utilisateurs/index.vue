@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { AdminApiError, useAdminApi } from '~/services/admin-api'
 import type { AdminUser } from '~/types/admin'
-import { sameEmail, sortUsers, userRoleLabel } from '~/utils/users'
+import { sameEmail, sortUsers, userRoleLabel, userWorkSummary } from '~/utils/users'
 
 definePageMeta({ layout: 'admin' })
 useSeoMeta({ title: 'Utilisateurs' })
 
 const { user } = useAuth()
-const { users } = useAdminApi()
+const { users, services } = useAdminApi()
 
 // Gérant seulement. La vraie protection reste côté API (403).
 const isAdmin = computed(() => user.value?.role === 'admin')
@@ -33,12 +33,25 @@ function isMe(account: AdminUser): boolean {
   return (me.id > 0 && account.id === me.id) || sameEmail(account.email, me.email)
 }
 
+// Noms des soins (pour « Coiffeur · Coupe, Barbe »). Une panne ici n'empêche pas d'afficher les comptes.
+const serviceNames = ref(new Map<number, string>())
+
+async function loadServiceNames() {
+  try {
+    const list = (await services.list({ per_page: 100 })).data
+    serviceNames.value = new Map(list.map(service => [service.id, service.name]))
+  } catch {
+    serviceNames.value = new Map()
+  }
+}
+
 async function load() {
   loading.value = true
   errorMessage.value = ''
 
   try {
-    items.value = await users.list()
+    const [list] = await Promise.all([users.list(), loadServiceNames()])
+    items.value = list
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : 'Les comptes ne peuvent pas être chargés.'
   } finally {
@@ -106,7 +119,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
         <h1 id="usr-title" class="ad-title" tabindex="-1">Vos <em>utilisateurs.</em></h1>
         <p class="ad-lead">Les comptes qui se connectent à l’admin.</p>
       </div>
-      <NuxtLink v-if="isAdmin" to="/admin/utilisateurs/nouveau" class="ad-btn ad-btn-primary">
+      <NuxtLink v-if="isAdmin" :to="adminPath('/utilisateurs/nouveau')" class="ad-btn ad-btn-primary">
         <AdminIcon name="plus" :size="18" />
         Nouveau compte
       </NuxtLink>
@@ -115,7 +128,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
     <div v-if="!isAdmin" class="ad-card ad-empty">
       <h2>Réservé au gérant</h2>
       <p>Seul le gérant peut gérer les comptes.</p>
-      <NuxtLink to="/admin" class="ad-btn ad-btn-secondary">Retour au tableau de bord</NuxtLink>
+      <NuxtLink :to="adminPath()" class="ad-btn ad-btn-secondary">Retour au tableau de bord</NuxtLink>
     </div>
 
     <p v-else-if="loading" class="ad-loading">Chargement des comptes…</p>
@@ -134,7 +147,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
       <div v-if="items.length === 0" class="ad-card ad-empty">
         <h2>Aucun compte</h2>
         <p>Créez le premier compte de l’équipe.</p>
-        <NuxtLink to="/admin/utilisateurs/nouveau" class="ad-btn ad-btn-primary">Nouveau compte</NuxtLink>
+        <NuxtLink :to="adminPath('/utilisateurs/nouveau')" class="ad-btn ad-btn-primary">Nouveau compte</NuxtLink>
       </div>
 
       <section v-else class="ad-card ad-users" aria-label="Liste des comptes">
@@ -147,7 +160,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
             <thead>
               <tr>
                 <th scope="col">Compte</th>
-                <th scope="col">Rôle</th>
+                <th scope="col">Rôle et poste</th>
                 <th scope="col" class="ad-right">Actions</th>
               </tr>
             </thead>
@@ -164,14 +177,22 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
                   </div>
                 </td>
 
-                <td data-label="Rôle">
-                  <span class="ad-tag" :class="{ 'ad-tag-role': account.role === 'admin' }">{{ userRoleLabel(account.role) }}</span>
+                <td data-label="Rôle et poste">
+                  <div class="ad-user-cell">
+                    <span class="ad-tag" :class="{ 'ad-tag-role': account.role === 'admin' }">{{ userRoleLabel(account.role) }}</span>
+                    <strong v-if="userWorkSummary(account, serviceNames).title" class="ad-user-job">{{ userWorkSummary(account, serviceNames).title }}</strong>
+                    <small v-if="userWorkSummary(account, serviceNames).services">{{ userWorkSummary(account, serviceNames).services }}</small>
+                    <small v-if="!userWorkSummary(account, serviceNames).title && !userWorkSummary(account, serviceNames).services">
+                      Poste non précisé —
+                      <NuxtLink :to="adminPath(`/utilisateurs/${account.id}`)">préciser</NuxtLink>
+                    </small>
+                  </div>
                 </td>
 
                 <td class="ad-cell-full ad-right">
                   <div class="ad-actions">
                     <NuxtLink
-                      :to="`/admin/utilisateurs/${account.id}`"
+                      :to="adminPath(`/utilisateurs/${account.id}`)"
                       class="ad-btn ad-btn-secondary ad-btn-sm"
                       :aria-label="`Modifier le compte de ${account.name}`"
                     >

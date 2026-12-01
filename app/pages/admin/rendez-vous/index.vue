@@ -286,7 +286,7 @@ onBeforeUnmount(() => {
         <p class="ad-lead">Confirmez les demandes du site et suivez la journée. Un client appelle ? Utilisez « Ajouter un rendez-vous ».</p>
       </div>
 
-      <NuxtLink to="/admin/rendez-vous/nouveau" class="ad-btn ad-btn-primary" title="Pour un client qui appelle, écrit sur WhatsApp ou passe au salon">
+      <NuxtLink :to="adminPath('/rendez-vous/nouveau')" class="ad-btn ad-btn-primary" title="Pour un client qui appelle, écrit sur WhatsApp ou passe au salon">
         <AdminIcon name="plus" :size="18" />
         Ajouter un rendez-vous
       </NuxtLink>
@@ -333,7 +333,7 @@ onBeforeUnmount(() => {
       <div v-else-if="result && result.data.length === 0" class="ad-empty">
         <h2>Aucun rendez-vous à afficher.</h2>
         <p>{{ emptyText }}</p>
-        <NuxtLink v-if="!hasFilter" to="/admin/rendez-vous/nouveau" class="ad-btn ad-btn-primary">
+        <NuxtLink v-if="!hasFilter" :to="adminPath('/rendez-vous/nouveau')" class="ad-btn ad-btn-primary">
           <AdminIcon name="plus" :size="18" />
           Ajouter un rendez-vous
         </NuxtLink>
@@ -426,7 +426,7 @@ onBeforeUnmount(() => {
                     </template>
 
                     <NuxtLink
-                      :to="`/admin/rendez-vous/${item.id}`"
+                      :to="adminPath(`/rendez-vous/${item.id}`)"
                       class="ad-btn ad-btn-secondary ad-btn-sm"
                       :data-open="item.id"
                       :aria-label="`Ouvrir le rendez-vous de ${item.nom}`"

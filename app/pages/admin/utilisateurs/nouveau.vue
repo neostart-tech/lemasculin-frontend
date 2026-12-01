@@ -13,16 +13,16 @@ const flash = useState<string>('ad-flash', () => '')
 
 const isAdmin = computed(() => user.value?.role === 'admin')
 
-const form = ref<UserFormValues>({ name: '', email: '', role: 'employee', password: '' })
+const form = ref<UserFormValues>({ name: '', email: '', role: 'employee', job_title: '', service_ids: [], password: '' })
 const errors = ref<UserFormErrors>({})
 const formError = ref('')
 const saving = ref(false)
 
-const dirty = computed(() => Boolean(form.value.name.trim() || form.value.email.trim() || form.value.password || form.value.role !== 'employee'))
+const dirty = computed(() => Boolean(form.value.name.trim() || form.value.email.trim() || form.value.password || form.value.role !== 'employee' || form.value.job_title.trim() || form.value.service_ids.length))
 const { leaveOpen, stayButton, stay, leaveAnyway, allowLeave } = useLeaveGuard(dirty)
 
 // Une erreur disparaît dès que le champ est modifié (elle revient à l'envoi s'il est toujours incorrect).
-for (const key of ['name', 'email', 'role', 'password'] as const) {
+for (const key of ['name', 'email', 'role', 'job_title', 'service_ids', 'password'] as const) {
   watch(() => form.value[key], () => {
     if (errors.value[key]) errors.value = { ...errors.value, [key]: undefined }
     if (!Object.values(errors.value).some(Boolean)) formError.value = ''
@@ -33,6 +33,7 @@ const FOCUS_ORDER: { key: keyof UserFormErrors; id: string }[] = [
   { key: 'name', id: 'u-name' },
   { key: 'email', id: 'u-email' },
   { key: 'role', id: 'u-role' },
+  { key: 'job_title', id: 'u-job' },
   { key: 'password', id: 'u-password' }
 ]
 
@@ -56,10 +57,10 @@ async function submit() {
   saving.value = true
   try {
     const value = form.value
-    await users.create({ name: value.name, email: value.email, role: value.role, password: value.password })
+    await users.create({ name: value.name, email: value.email, role: value.role, job_title: value.job_title, service_ids: value.service_ids, password: value.password })
     flash.value = `Le compte de ${value.name.trim()} est créé.`
     allowLeave()
-    await router.push('/admin/utilisateurs')
+    await router.push(adminPath('/utilisateurs'))
   } catch (error) {
     if (error instanceof AdminApiError && error.status === 422 && Object.keys(error.fieldErrors).length > 0) {
       errors.value = mapUserApiErrors(error.fieldErrors)
@@ -76,7 +77,7 @@ async function submit() {
 
 <template>
   <div>
-    <NuxtLink to="/admin/utilisateurs" class="ad-back">
+    <NuxtLink :to="adminPath('/utilisateurs')" class="ad-back">
       <AdminIcon name="back" :size="18" />
       Tous les comptes
     </NuxtLink>
@@ -92,7 +93,7 @@ async function submit() {
     <div v-if="!isAdmin" class="ad-card ad-empty">
       <h2>Réservé au gérant</h2>
       <p>Seul le gérant peut créer des comptes.</p>
-      <NuxtLink to="/admin" class="ad-btn ad-btn-secondary">Retour au tableau de bord</NuxtLink>
+      <NuxtLink :to="adminPath()" class="ad-btn ad-btn-secondary">Retour au tableau de bord</NuxtLink>
     </div>
 
     <form v-else class="ad-new" novalidate :aria-busy="saving" @submit.prevent="submit">
@@ -104,7 +105,7 @@ async function submit() {
         <button type="submit" class="ad-btn ad-btn-primary" :disabled="saving">
           {{ saving ? 'Création…' : 'Créer le compte' }}
         </button>
-        <NuxtLink to="/admin/utilisateurs" class="ad-btn ad-btn-secondary">Annuler</NuxtLink>
+        <NuxtLink :to="adminPath('/utilisateurs')" class="ad-btn ad-btn-secondary">Annuler</NuxtLink>
       </div>
     </form>
 

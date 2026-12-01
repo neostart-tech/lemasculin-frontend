@@ -98,7 +98,7 @@ function resetToStart() {
 
 <template>
   <div>
-    <NuxtLink to="/admin/clients" class="ad-back">
+    <NuxtLink :to="adminPath('/clients')" class="ad-back">
       <AdminIcon name="back" :size="18" />
       Tous les clients
     </NuxtLink>
@@ -114,7 +114,7 @@ function resetToStart() {
     <div v-if="!isAdmin" class="ad-card ad-empty">
       <h2>Réservé au gérant</h2>
       <p>Seul le gérant peut changer les badges.</p>
-      <NuxtLink to="/admin/clients" class="ad-btn ad-btn-secondary">Retour aux clients</NuxtLink>
+      <NuxtLink :to="adminPath('/clients')" class="ad-btn ad-btn-secondary">Retour aux clients</NuxtLink>
     </div>
 
     <p v-else-if="loading" class="ad-loading">Chargement des badges…</p>
@@ -184,7 +184,7 @@ function resetToStart() {
       <div class="ad-new-actions">
         <button type="submit" class="ad-btn ad-btn-primary" :disabled="saving">{{ saving ? 'Enregistrement…' : 'Enregistrer' }}</button>
         <button type="button" class="ad-btn ad-btn-secondary" :disabled="saving" @click="resetToStart">Remettre {{ DEFAULT_BADGE_SETTINGS.loyal_min_visits }} et {{ DEFAULT_BADGE_SETTINGS.vip_min_visits }}</button>
-        <NuxtLink to="/admin/clients" class="ad-btn ad-btn-secondary">Annuler</NuxtLink>
+        <NuxtLink :to="adminPath('/clients')" class="ad-btn ad-btn-secondary">Annuler</NuxtLink>
       </div>
     </form>
   </div>

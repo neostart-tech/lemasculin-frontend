@@ -3,7 +3,7 @@ import { paymentLabel } from '~/data/paymentMethods'
 import { OrderApiError, useAdminOrdersApi } from '~/services/order-api'
 import type { Paginated } from '~/types/admin'
 import type { Order, OrderStatus } from '~/types/order'
-import { ORDER_STATUSES, orderDay, orderStatusInfo } from '~/utils/orders'
+import { deliverySlotLabel, ORDER_STATUSES, orderDay, orderStatusInfo } from '~/utils/orders'
 
 definePageMeta({ layout: 'admin' })
 useSeoMeta({ title: 'Commandes' })
@@ -118,7 +118,7 @@ const hasFilter = computed(() => Boolean(search.value.trim()) || Boolean(status.
     <div v-if="!isStaff" class="ad-card ad-empty">
       <h2>Réservé à l’équipe</h2>
       <p>Seule l’équipe suit les commandes de la boutique.</p>
-      <NuxtLink to="/admin" class="ad-btn ad-btn-secondary">Retour au tableau de bord</NuxtLink>
+      <NuxtLink :to="adminPath()" class="ad-btn ad-btn-secondary">Retour au tableau de bord</NuxtLink>
     </div>
 
     <template v-else>
@@ -188,6 +188,7 @@ const hasFilter = computed(() => Boolean(search.value.trim()) || Boolean(status.
                   <td data-label="Réception" class="ad-two">
                     <strong>{{ item.reception === 'delivery' ? 'Livraison' : 'Retrait' }}</strong>
                     <small v-if="item.zone_name">{{ item.zone_name }}</small>
+                    <small v-if="item.delivery?.date">{{ deliverySlotLabel(item.delivery) }}</small>
                   </td>
                   <td v-if="isAdmin" data-label="Total" class="ad-money">{{ formatFcfa(item.total) }}</td>
                   <td data-label="Statut" class="ad-two">
@@ -197,7 +198,7 @@ const hasFilter = computed(() => Boolean(search.value.trim()) || Boolean(status.
                   <td v-if="isAdmin" data-label="Préparée par">{{ item.staff_name || (['paid', 'ready'].includes(item.status) ? 'À attribuer' : '—') }}</td>
                   <td class="ad-cell-full ad-right">
                     <div class="ad-actions ad-actions-wrap">
-                      <NuxtLink :to="`/admin/commandes/${item.id}`" class="ad-btn ad-btn-secondary ad-btn-sm" :aria-label="`Ouvrir la commande ${item.number}`">Ouvrir</NuxtLink>
+                      <NuxtLink :to="adminPath(`/commandes/${item.id}`)" class="ad-btn ad-btn-secondary ad-btn-sm" :aria-label="`Ouvrir la commande ${item.number}`">Ouvrir</NuxtLink>
                     </div>
                   </td>
                 </tr>

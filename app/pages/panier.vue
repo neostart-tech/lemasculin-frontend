@@ -5,24 +5,11 @@ import { OrderApiError, useDeliveryZones, useOrderApi } from '~/services/order-a
 import type { DeliveryAddress } from '~/types/account'
 import type { DeliveryZone, OnlinePaymentMethod } from '~/types/order'
 import { addressLine, addressTitle } from '~/utils/account'
-import { paymentTarget, zoneLabel } from '~/utils/orders'
+import { DELIVERY_HOURS, deliveryDayBounds, deliverySlotLabel, paymentTarget, validateDeliverySlot, zoneLabel, type DeliverySlotErrors } from '~/utils/orders'
 import { productImageUrl } from '~/utils/safeImageUrl'
+import type { StockProduct } from '~/composables/useShopStock'
 
-type StockProduct = {
-  id: number
-  name: string
-  category: string | null
-  brand: string | null
-  description: string | null
-  sku: string
-  current_stock: number
-  unit_price: string
-  is_active: boolean
-  status: string
-  image: string | null
-}
-
-const config = useRuntimeConfig()
+const { load: loadShopStock } = useShopStock()
 
 
 
@@ -39,10 +26,9 @@ const {
 } = useCart()
 
 const {
-  isAuthenticated,
-  isStaff,
+  // Le site public ne connaît que les comptes de clients : une session d'équipe y est ignorée (voir useAuth).
+  isClient: isAuthenticated,
   user,
-  authHeaders,
   initialize
 } = useAuth()
 
@@ -80,10 +66,7 @@ async function verifyCart() {
   verificationFailed.value = false
 
   try {
-    const products = await $fetch<StockProduct[]>(
-      `${config.public.apiBaseUrl}/stock`,
-      { headers: authHeaders() }
-    )
+    const products = await loadShopStock()
 
     reconcileWithStock(
       products
@@ -156,7 +139,7 @@ const deliveryFee = computed(() => (reception.value === 'livraison' ? selectedZo
 const grandTotal = computed(() => cartTotal.value + deliveryFee.value)
 
 /** Paiement en ligne : toujours possible au retrait ; en livraison, seulement si le salon a réglé ses zones (sinon les frais sont inconnus). */
-const onlineAvailable = computed(() => !isStaff.value && (reception.value === 'retrait' || (zonesState.value === 'ready' && zones.value.length > 0)))
+const onlineAvailable = computed(() => (reception.value === 'retrait' || (zonesState.value === 'ready' && zones.value.length > 0)))
 const canSend = computed(() => reception.value === 'retrait' || (selectedAddress.value !== null && (!zones.value.length || selectedZone.value !== null)))
 
 const ONLINE_METHODS = PAYMENT_METHODS.filter(method => method.id !== 'cash')
@@ -164,8 +147,86 @@ const payMethod = ref<OnlinePaymentMethod | null>(null)
 const paying = ref(false)
 const payError = ref('')
 
+/* Fenêtre « Finaliser votre sélection » en trois étapes : 1 récapitulatif, 2 réception (et livraison : adresse, jour, heure), 3 paiement. */
+const STEPS = ['Récapitulatif', 'Réception', 'Paiement'] as const
+const step = ref(1)
+const dialog = ref<HTMLElement | null>(null)
+const deliveryDate = ref('')
+const deliveryTime = ref('')
+const slotErrors = ref<DeliverySlotErrors>({})
+const dayBounds = ref(deliveryDayBounds())
+const addingAddress = ref(false)
+
+const slotText = computed(() => deliverySlotLabel({ date: deliveryDate.value || null, time: deliveryTime.value || null }))
+const itemCount = computed(() => items.value.reduce((sum, item) => sum + item.quantity, 0))
+
+async function goTo(next: number) {
+  payError.value = ''
+  step.value = next
+  await nextTick()
+  dialog.value?.scrollTo({ top: 0 })
+  dialog.value?.querySelector<HTMLElement>('#checkout-title')?.focus()
+}
+
+/** Les adresses du carnet : celle qui porte le nom d'un quartier réglé par le salon propose sa zone toute seule. */
+function suggestZone() {
+  const district = selectedAddress.value?.district.trim().toLowerCase()
+  if (!district || selectedZone.value) return
+  const match = zones.value.find(zone => zone.name.trim().toLowerCase() === district)
+  if (match) zoneId.value = match.id
+}
+
+watch([selectedAddress, zones], suggestZone)
+
+function onAddressSaved(list: DeliveryAddress[]) {
+  const known = new Set(addresses.value.map(item => item.id))
+  addresses.value = list
+  addressId.value = (list.find(item => !known.has(item.id)) ?? list.find(item => item.is_default) ?? list[0])?.id ?? null
+  addressesState.value = 'ready'
+  addingAddress.value = false
+  payError.value = ''
+}
+
+/** Étape 2 : tout ce qu'il faut pour recevoir la commande. Renvoie faux (avec un message) s'il manque quelque chose. */
+function validateReception(): boolean {
+  slotErrors.value = {}
+  if (reception.value !== 'livraison') return true
+
+  if (addingAddress.value) { payError.value = 'Enregistrez d’abord cette adresse, ou annulez.'; return false }
+  if (!selectedAddress.value) { payError.value = addresses.value.length ? 'Choisissez une adresse de livraison.' : 'Ajoutez l’adresse de livraison.'; return false }
+  if (zonesState.value === 'ready' && zones.value.length && !selectedZone.value) { payError.value = 'Choisissez votre zone de livraison.'; return false }
+
+  slotErrors.value = validateDeliverySlot(deliveryDate.value, deliveryTime.value)
+  if (Object.keys(slotErrors.value).length) { payError.value = 'Choisissez le jour et l’heure de livraison.'; return false }
+  return true
+}
+
+function continueFromRecap() {
+  if (items.value.length) void goTo(2)
+}
+
+function continueFromReception() {
+  payError.value = ''
+  if (validateReception()) void goTo(3)
+}
+
+// Si le panier se vide dans la fenêtre (dernier article retiré), on revient au panier vide.
+watch(() => items.value.length, (count) => {
+  if (!count) checkoutOpen.value = false
+})
+
+/** Un code par tentative : le même tant que la commande envoyée est identique (double clic, réponse perdue), un autre dès qu'elle change. */
+const attempt = { signature: '', key: '' }
+
+function attemptKey(signature: string): string {
+  if (attempt.signature !== signature) {
+    attempt.signature = signature
+    attempt.key = globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
+  }
+  return attempt.key
+}
+
 async function loadAddressChoices() {
-  if (isStaff.value) return
   addressesState.value = 'loading'
   try {
     addresses.value = await loadAddresses()
@@ -177,7 +238,6 @@ async function loadAddressChoices() {
 }
 
 async function loadZones() {
-  if (isStaff.value) return
   zonesState.value = 'loading'
   try {
     zones.value = await loadZoneList()
@@ -203,6 +263,7 @@ const orderLink = computed(() => {
     reception.value === 'livraison' && address
       ? `Livraison : ${addressLine(address)}. Contact : ${address.recipient}, ${address.phone}.`
       : 'Retrait au salon.',
+    reception.value === 'livraison' && slotText.value ? `Jour et heure souhaités : ${slotText.value}.` : '',
     user.value?.name ? `Mon nom : ${user.value.name}` : ''
   ].filter(Boolean)
 
@@ -225,9 +286,17 @@ async function handleCheckout() {
 
   reception.value = 'retrait'
   payError.value = ''
+  step.value = 1
+  deliveryDate.value = ''
+  deliveryTime.value = ''
+  slotErrors.value = {}
+  dayBounds.value = deliveryDayBounds()
+  addingAddress.value = false
+  payMethod.value = null
   checkoutOpen.value = true
   void loadAddressChoices()
   void loadZones()
+  void nextTick(() => dialog.value?.focus())
 }
 
 async function goToPayment(url: string | null, orderId: number) {
@@ -244,26 +313,36 @@ async function payOrder() {
   if (paying.value || !items.value.length) return
   payError.value = ''
 
-  if (reception.value === 'livraison') {
-    if (!selectedAddress.value) { payError.value = 'Choisissez une adresse de livraison.'; return }
-    if (!selectedZone.value) { payError.value = 'Choisissez votre zone de livraison.'; return }
-  }
+  if (!validateReception()) { step.value = 2; return }
   if (!payMethod.value) { payError.value = 'Choisissez un moyen de paiement.'; return }
+
+  const delivering = reception.value === 'livraison'
+  const payload = {
+    lines: items.value.flatMap(item => (item.backendId ? [{ product_id: item.backendId, quantity: item.quantity, name: item.name, unit_price: item.price }] : [])),
+    reception: delivering ? 'delivery' as const : 'pickup' as const,
+    zone_id: delivering ? selectedZone.value?.id ?? null : null,
+    address_id: delivering ? selectedAddress.value?.id ?? null : null,
+    delivery_date: delivering ? deliveryDate.value : null,
+    delivery_time: delivering ? deliveryTime.value : null,
+    payment_method: payMethod.value
+  }
 
   paying.value = true
   try {
-    const order = await createOrder({
-      lines: items.value.flatMap(item => (item.backendId ? [{ product_id: item.backendId, quantity: item.quantity, name: item.name, unit_price: item.price }] : [])),
-      reception: reception.value === 'livraison' ? 'delivery' : 'pickup',
-      zone_id: reception.value === 'livraison' ? selectedZone.value?.id ?? null : null,
-      address_id: reception.value === 'livraison' ? selectedAddress.value?.id ?? null : null,
-      payment_method: payMethod.value
-    })
+    const order = await createOrder({ ...payload, idempotency_key: attemptKey(JSON.stringify(payload)) })
+    attempt.signature = ''
     clearCart()
     checkoutOpen.value = false
     await goToPayment(order.payment_url, order.id)
   } catch (error) {
-    payError.value = error instanceof OrderApiError ? (Object.values(error.fieldErrors)[0]?.[0] ?? error.message) : 'La commande n’a pas pu être créée. Réessayez dans un instant.'
+    if (error instanceof OrderApiError) {
+      // Une erreur sur le jour ou l'heure se corrige à l'étape 2.
+      slotErrors.value = { date: error.fieldErrors.delivery_date?.[0], time: error.fieldErrors.delivery_time?.[0] }
+      if (slotErrors.value.date || slotErrors.value.time) step.value = 2
+      payError.value = Object.values(error.fieldErrors)[0]?.[0] ?? error.message
+    } else {
+      payError.value = 'La commande n’a pas pu être créée. Réessayez dans un instant.'
+    }
   } finally {
     paying.value = false
   }
@@ -414,12 +493,15 @@ useSeoMeta({
       v-if="checkoutOpen"
       class="modal-backdrop"
       @click.self="checkoutOpen = false"
+      @keydown.esc="checkoutOpen = false"
     >
       <section
+        ref="dialog"
         class="checkout-modal"
         role="dialog"
         aria-modal="true"
         aria-labelledby="checkout-title"
+        tabindex="-1"
       >
         <button
           type="button"
@@ -468,164 +550,292 @@ useSeoMeta({
         </template>
 
         <template v-else>
-          <h2 id="checkout-title">
-            Finaliser votre sélection
-          </h2>
+          <ol class="co-steps" aria-label="Étapes de la commande">
+            <li
+              v-for="(label, index) in STEPS"
+              :key="label"
+              :class="{ 'is-current': step === index + 1, 'is-done': step > index + 1 }"
+              :aria-current="step === index + 1 ? 'step' : undefined"
+            >
+              <span class="co-step-num" aria-hidden="true">{{ index + 1 }}</span>
+              <span class="co-step-label">{{ label }}</span>
+            </li>
+          </ol>
 
-          <p v-if="isStaff">
-            Choisissez comment recevoir votre commande,
-            puis envoyez-la au salon pour la confirmer.
-          </p>
-          <p v-else>
-            Choisissez comment recevoir votre commande,
-            puis payez-la en ligne pour la confirmer.
-          </p>
+          <!-- Étape 1 : récapitulatif (on peut encore modifier) -->
+          <template v-if="step === 1">
+            <h2 id="checkout-title" tabindex="-1">Votre récapitulatif</h2>
+            <p>Vérifiez vos produits. Vous pouvez encore changer une quantité ou retirer un article.</p>
 
-          <fieldset v-if="!isStaff" class="co-fieldset">
-            <legend>Réception</legend>
+            <ul class="co-lines">
+              <li v-for="item in items" :key="item.id" class="co-line">
+                <img :src="item.image" alt="" width="56" height="56">
 
-            <label class="co-option">
-              <input v-model="reception" type="radio" name="reception" value="retrait">
-              <span><strong>Retrait au salon</strong></span>
-            </label>
+                <div class="co-line-main">
+                  <strong>{{ item.name }}</strong>
+                  <small>{{ formatPrice(item.price) }} l’unité</small>
 
-            <label class="co-option">
-              <input v-model="reception" type="radio" name="reception" value="livraison">
-              <span>
-                <strong>Livraison</strong>
-                <small>{{ zonesState === 'ready' && zones.length ? 'Les frais dépendent de votre zone.' : 'Les frais et les délais sont confirmés par le salon.' }}</small>
-              </span>
-            </label>
-          </fieldset>
+                  <div class="co-qty">
+                    <button type="button" :aria-label="`Retirer une unité de ${item.name}`" @click="decrement(item.id)">−</button>
+                    <span aria-live="polite">{{ item.quantity }}</span>
+                    <button
+                      type="button"
+                      :aria-label="`Ajouter une unité de ${item.name}`"
+                      :disabled="typeof item.stock === 'number' && item.quantity >= item.stock"
+                      @click="increment(item.id)"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
 
-          <template v-if="reception === 'livraison' && !isStaff">
-            <p v-if="addressesState === 'loading'" class="co-note" role="status">Chargement de vos adresses…</p>
+                <div class="co-line-side">
+                  <strong>{{ formatPrice(item.price * item.quantity) }}</strong>
+                  <button type="button" class="text-link-button" :aria-label="`Retirer ${item.name} du panier`" @click="removeFromCart(item.id)">Retirer</button>
+                </div>
+              </li>
+            </ul>
 
-            <p v-else-if="addressesState === 'error'" class="co-note" role="alert">
-              Vos adresses ne peuvent pas être chargées pour le moment.
-              <button type="button" class="text-link-button" @click="loadAddressChoices">Réessayer</button>
-            </p>
+            <dl class="co-sum">
+              <div class="is-total">
+                <dt>Sous-total ({{ itemCount }} article{{ itemCount > 1 ? 's' : '' }})</dt>
+                <dd>{{ formatPrice(cartTotal) }}</dd>
+              </div>
+            </dl>
 
-            <div v-else-if="!addresses.length" class="co-empty">
-              <p>Vous n’avez pas encore d’adresse de livraison.</p>
-              <NuxtLink :to="{ path: '/mon-espace/adresses', query: { retour: 'panier' } }" class="button button-secondary">
-                Ajouter une adresse
-              </NuxtLink>
+            <div class="modal-actions">
+              <button type="button" class="button button-secondary" @click="checkoutOpen = false">Retour au panier</button>
+              <button type="button" class="button button-primary" :disabled="!items.length" @click="continueFromRecap">Continuer</button>
             </div>
-
-            <fieldset v-else class="co-fieldset">
-              <legend>Adresse de livraison</legend>
-
-              <label v-for="address in addresses" :key="address.id" class="co-option">
-                <input v-model="addressId" type="radio" name="adresse" :value="address.id">
-                <span>
-                  <strong>{{ addressTitle(address) }}</strong>
-                  <small>{{ addressLine(address) }}</small>
-                  <small>{{ address.recipient }} · {{ address.phone }}</small>
-                </span>
-              </label>
-
-              <p class="co-manage">
-                <NuxtLink :to="{ path: '/mon-espace/adresses', query: { retour: 'panier' } }" class="acc-action">Gérer mes adresses</NuxtLink>
-              </p>
-            </fieldset>
           </template>
 
-          <div v-if="reception === 'livraison' && !isStaff && addresses.length" class="co-field">
-            <p v-if="zonesState === 'loading'" class="co-note" role="status">Chargement des zones de livraison…</p>
+          <!-- Étape 2 : retrait ou livraison (adresse, jour, heure) -->
+          <template v-else-if="step === 2">
+            <h2 id="checkout-title" tabindex="-1">Comment recevoir votre commande ?</h2>
 
-            <p v-else-if="zonesState === 'error'" class="co-note" role="alert">
-              Les zones de livraison ne peuvent pas être chargées pour le moment.
-              <button type="button" class="text-link-button" @click="loadZones">Réessayer</button>
-            </p>
+            <fieldset class="co-fieldset">
+              <legend class="sr-only">Réception</legend>
 
-            <p v-else-if="!zones.length" class="co-note">
-              Le salon vous indique les frais et le délai de livraison. Envoyez votre commande sur WhatsApp pour les connaître.
-            </p>
+              <label class="co-option">
+                <input v-model="reception" type="radio" name="reception" value="retrait" @change="payError = ''">
+                <span><strong>Retrait au salon</strong><small>Vous venez chercher votre commande.</small></span>
+              </label>
 
-            <template v-else>
-              <label for="co-zone">Votre zone de livraison</label>
-              <select id="co-zone" v-model="zoneId" class="co-select" @change="payError = ''">
-                <option :value="null" disabled>Choisissez votre zone</option>
-                <option v-for="zone in zones" :key="zone.id" :value="zone.id">{{ zoneLabel(zone, formatPrice) }}</option>
-              </select>
+              <label class="co-option">
+                <input v-model="reception" type="radio" name="reception" value="livraison" @change="payError = ''">
+                <span>
+                  <strong>Livraison</strong>
+                  <small>{{ zonesState === 'ready' && zones.length ? 'Les frais dépendent de votre zone.' : 'Les frais et les délais sont confirmés par le salon.' }}</small>
+                </span>
+              </label>
+            </fieldset>
+
+            <template v-if="reception === 'livraison'">
+              <p v-if="addressesState === 'loading'" class="co-note" role="status">Chargement de vos adresses…</p>
+
+              <p v-else-if="addressesState === 'error'" class="co-note" role="alert">
+                Vos adresses ne peuvent pas être chargées pour le moment.
+                <button type="button" class="text-link-button" @click="loadAddressChoices">Réessayer</button>
+              </p>
+
+              <!-- Pas encore d'adresse, ou « Ajouter une autre adresse » : on la saisit ici, sans quitter la commande. -->
+              <div v-else-if="addingAddress || !addresses.length" class="co-addr-form">
+                <AccountAddressForm
+                  :address="null"
+                  :default-name="user?.name ?? ''"
+                  :default-phone="user?.phone ?? ''"
+                  :first="!addresses.length"
+                  @saved="onAddressSaved"
+                />
+                <p v-if="addresses.length" class="co-manage">
+                  <button type="button" class="text-link-button" @click="addingAddress = false">Annuler</button>
+                </p>
+              </div>
+
+              <fieldset v-else class="co-fieldset">
+                <legend>Où livrer ? Votre quartier</legend>
+
+                <label v-for="address in addresses" :key="address.id" class="co-option">
+                  <input v-model="addressId" type="radio" name="adresse" :value="address.id" @change="payError = ''">
+                  <span>
+                    <strong>{{ addressTitle(address) }}</strong>
+                    <small>{{ addressLine(address) }}</small>
+                    <small>{{ address.recipient }} · {{ address.phone }}</small>
+                  </span>
+                </label>
+
+                <p class="co-manage">
+                  <button type="button" class="text-link-button" @click="addingAddress = true">Ajouter une autre adresse</button>
+                </p>
+              </fieldset>
+
+              <template v-if="selectedAddress && !addingAddress">
+                <div class="co-field">
+                  <p v-if="zonesState === 'loading'" class="co-note" role="status">Chargement des zones de livraison…</p>
+
+                  <p v-else-if="zonesState === 'error'" class="co-note" role="alert">
+                    Les zones de livraison ne peuvent pas être chargées pour le moment.
+                    <button type="button" class="text-link-button" @click="loadZones">Réessayer</button>
+                  </p>
+
+                  <p v-else-if="!zones.length" class="co-note">
+                    Le salon vous indique les frais et le délai de livraison. Vous pourrez envoyer votre commande sur WhatsApp pour les connaître.
+                  </p>
+
+                  <template v-else>
+                    <label for="co-zone">Votre zone de livraison</label>
+                    <select id="co-zone" v-model="zoneId" class="co-select" @change="payError = ''">
+                      <option :value="null" disabled>Choisissez votre zone</option>
+                      <option v-for="zone in zones" :key="zone.id" :value="zone.id">{{ zoneLabel(zone, formatPrice) }}</option>
+                    </select>
+                  </template>
+                </div>
+
+                <div class="co-slot">
+                  <div class="co-field">
+                    <label for="co-date">Jour de livraison</label>
+                    <input
+                      id="co-date"
+                      v-model="deliveryDate"
+                      type="date"
+                      class="co-select"
+                      :min="dayBounds.min"
+                      :max="dayBounds.max"
+                      :aria-invalid="Boolean(slotErrors.date)"
+                      :aria-describedby="slotErrors.date ? 'co-date-error' : undefined"
+                      @change="slotErrors = { ...slotErrors, date: undefined }; payError = ''"
+                    >
+                    <p v-if="slotErrors.date" id="co-date-error" class="co-error" role="alert">{{ slotErrors.date }}</p>
+                  </div>
+
+                  <div class="co-field">
+                    <label for="co-time">Heure souhaitée</label>
+                    <select
+                      id="co-time"
+                      v-model="deliveryTime"
+                      class="co-select"
+                      :aria-invalid="Boolean(slotErrors.time)"
+                      :aria-describedby="slotErrors.time ? 'co-time-error' : undefined"
+                      @change="slotErrors = { ...slotErrors, time: undefined }; payError = ''"
+                    >
+                      <option value="" disabled>Choisissez l’heure</option>
+                      <option v-for="hour in DELIVERY_HOURS" :key="hour" :value="hour">{{ hour.replace(':', ' h ') }}</option>
+                    </select>
+                    <p v-if="slotErrors.time" id="co-time-error" class="co-error" role="alert">{{ slotErrors.time }}</p>
+                  </div>
+                </div>
+
+                <p v-if="selectedZone?.delay" class="co-note">Délai annoncé : {{ selectedZone.delay }}.</p>
+                <p class="co-note">Le jour et l’heure sont ceux que vous souhaitez : le salon vous confirme si besoin.</p>
+              </template>
             </template>
-          </div>
 
-          <fieldset v-if="onlineAvailable" class="co-fieldset">
-            <legend>Moyen de paiement</legend>
+            <p v-if="payError" class="co-error" role="alert">{{ payError }}</p>
 
-            <label v-for="method in ONLINE_METHODS" :key="method.id" class="co-option">
-              <input v-model="payMethod" type="radio" name="paiement" :value="method.id" @change="payError = ''">
-              <span><strong>{{ method.label }}</strong></span>
-            </label>
-          </fieldset>
-
-          <dl v-if="!isStaff" class="co-sum">
-            <div>
-              <dt>Sous-total</dt>
-              <dd>{{ formatPrice(cartTotal) }}</dd>
+            <div class="modal-actions">
+              <button type="button" class="button button-secondary" @click="goTo(1)">Retour</button>
+              <button type="button" class="button button-primary" @click="continueFromReception">Continuer</button>
             </div>
-            <div v-if="reception === 'livraison' && selectedZone">
-              <dt>Livraison · {{ selectedZone.name }}</dt>
-              <dd>{{ selectedZone.fee > 0 ? formatPrice(selectedZone.fee) : 'Offerte' }}</dd>
+          </template>
+
+          <!-- Étape 3 : paiement -->
+          <template v-else>
+            <h2 id="checkout-title" tabindex="-1">Paiement</h2>
+
+            <ul class="co-recap">
+              <li>
+                <span class="co-recap-label">Produits</span>
+                <span>{{ itemCount }} article{{ itemCount > 1 ? 's' : '' }}</span>
+                <button type="button" class="text-link-button" @click="goTo(1)">Modifier</button>
+              </li>
+              <li>
+                <span class="co-recap-label">Réception</span>
+                <span v-if="reception === 'livraison' && selectedAddress">
+                  Livraison · {{ addressLine(selectedAddress) }}<template v-if="slotText"><br>{{ slotText }}</template>
+                </span>
+                <span v-else>Retrait au salon</span>
+                <button type="button" class="text-link-button" @click="goTo(2)">Modifier</button>
+              </li>
+            </ul>
+
+            <dl class="co-sum">
+              <div>
+                <dt>Sous-total</dt>
+                <dd>{{ formatPrice(cartTotal) }}</dd>
+              </div>
+              <div v-if="reception === 'livraison' && selectedZone">
+                <dt>Livraison · {{ selectedZone.name }}</dt>
+                <dd>{{ selectedZone.fee > 0 ? formatPrice(selectedZone.fee) : 'Offerte' }}</dd>
+              </div>
+              <div class="is-total">
+                <dt>Total</dt>
+                <dd>{{ formatPrice(grandTotal) }}</dd>
+              </div>
+            </dl>
+
+            <template v-if="onlineAvailable">
+              <fieldset class="co-fieldset">
+                <legend>Comment comptez-vous payer ?</legend>
+
+                <label v-for="method in ONLINE_METHODS" :key="method.id" class="co-option">
+                  <input v-model="payMethod" type="radio" name="paiement" :value="method.id" @change="payError = ''">
+                  <span><strong>{{ method.label }}</strong></span>
+                </label>
+              </fieldset>
+
+              <p class="co-note">
+                En cliquant sur « Payer », vous arrivez sur la page de paiement sécurisée de notre prestataire : vous y écrivez votre numéro,
+                puis le code reçu par SMS. Votre commande est confirmée une fois le paiement réussi.
+              </p>
+            </template>
+
+            <p v-else class="co-note">
+              Le salon vous indique les frais et le délai de livraison : envoyez votre commande sur WhatsApp pour les connaître et la confirmer.
+            </p>
+
+            <p v-if="payError" class="co-error" role="alert">{{ payError }}</p>
+
+            <div class="modal-actions">
+              <button type="button" class="button button-secondary" @click="goTo(2)">Retour</button>
+
+              <button
+                v-if="onlineAvailable"
+                type="button"
+                class="button button-primary"
+                :disabled="paying"
+                @click="payOrder"
+              >
+                {{ paying ? 'Création de la commande…' : `Payer ${formatPrice(grandTotal)}` }}
+              </button>
+
+              <a
+                v-else-if="whatsappUrl"
+                :href="canSend ? orderLink : undefined"
+                :aria-disabled="!canSend"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="button button-primary"
+              >
+                Envoyer ma commande sur WhatsApp
+              </a>
             </div>
-            <div class="is-total">
-              <dt>Total</dt>
-              <dd>{{ formatPrice(grandTotal) }}</dd>
-            </div>
-          </dl>
 
-          <p v-if="selectedZone?.delay && reception === 'livraison' && !isStaff" class="co-note">Délai annoncé : {{ selectedZone.delay }}.</p>
+            <p v-if="onlineAvailable && whatsappUrl" class="co-alt">
+              <a
+                :href="canSend ? orderLink : undefined"
+                :aria-disabled="!canSend"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="acc-action"
+              >
+                Ou envoyer ma commande sur WhatsApp
+              </a>
+            </p>
 
-          <p v-if="payError" class="co-error" role="alert">{{ payError }}</p>
-
-          <div class="modal-actions">
-            <button
-              type="button"
-              class="button button-secondary"
-              @click="checkoutOpen = false"
-            >
-              Continuer mes achats
-            </button>
-
-            <button
-              v-if="onlineAvailable"
-              type="button"
-              class="button button-primary"
-              :disabled="paying"
-              @click="payOrder"
-            >
-              {{ paying ? 'Création de la commande…' : `Payer ${formatPrice(grandTotal)}` }}
-            </button>
-
-            <a
-              v-else-if="whatsappUrl"
-              :href="canSend ? orderLink : undefined"
-              :aria-disabled="!canSend"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="button button-primary"
-            >
-              Envoyer ma commande sur WhatsApp
-            </a>
-          </div>
-
-          <p v-if="onlineAvailable && whatsappUrl" class="co-alt">
-            <a
-              :href="canSend ? orderLink : undefined"
-              :aria-disabled="!canSend"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="acc-action"
-            >
-              Ou envoyer ma commande sur WhatsApp
-            </a>
-          </p>
-
-          <p v-if="!whatsappUrl && phoneHref" class="co-note">
-            Appelez le salon au <a class="acc-action" :href="phoneHref">{{ phone }}</a> pour confirmer votre commande.
-          </p>
+            <p v-if="!whatsappUrl && phoneHref" class="co-note">
+              Appelez le salon au <a class="acc-action" :href="phoneHref">{{ phone }}</a> pour confirmer votre commande.
+            </p>
+          </template>
         </template>
       </section>
     </div>

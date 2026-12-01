@@ -45,6 +45,13 @@ function mockTokenOf(account: MockStaffAccount): string {
   return account.role === 'employee' ? MOCK_TOKEN_EMPLOYEE : MOCK_TOKEN_ADMIN
 }
 
+/** Même message pour un mot de passe faux et pour un compte qui n'a pas sa place sur cette page. */
+export const BAD_CREDENTIALS = 'Adresse e-mail, numéro ou mot de passe incorrect.'
+
+export type LoginAudience = 'client' | 'staff'
+
+const isStaffRole = (role: string | undefined) => role === 'admin' || role === 'employee'
+
 export function useAuth() {
   const config = useRuntimeConfig()
   const { clearCart } = useCart()
@@ -166,17 +173,36 @@ export function useAuth() {
     }
   }
 
+  /** Libère un jeton que le serveur vient de créer pour un compte qui n'avait pas à se connecter ici (le serveur l'oublie). */
+  async function revokeForeignToken(value: string) {
+    if (config.public.adminMock || isDemoToken(value) || isMockStaffToken(value)) {
+      return
+    }
+
+    try {
+      await $fetch(`${config.public.apiBaseUrl}/auth/logout`, {
+        method: 'POST',
+        headers: { Accept: 'application/json', 'X-Salon-Slug': String(config.public.salonSlug), Authorization: `Bearer ${value}` }
+      })
+    } catch {
+      // Le jeton n'est de toute façon pas gardé par le site.
+    }
+  }
+
   /**
-   * Connexion par adresse e-mail OU par numéro de téléphone (client et équipe).
-   * Proposition : POST /auth/login avec { email, password } (comme avant) ou { phone, password } quand c'est un numéro.
+   * Connexion par adresse e-mail OU par numéro de téléphone.
+   * Deux entrées séparées : `audience` = 'client' (page /connexion) ou 'staff' (page de l'équipe). Un compte ne passe que par SA page :
+   * l'équipe ne peut pas entrer par la page des clients, ni un client par celle de l'équipe. Dans les deux cas, même message qu'un mot de passe faux
+   * (on ne révèle pas que l'identifiant existe). Le front n'est qu'un premier barrage : c'est le serveur qui doit refuser (voir `audience` ci-dessous).
+   * Proposition : POST /auth/login avec { email, password, audience } (ou { phone, password, audience } quand c'est un numéro).
    */
-  async function login(identifier: LoginIdentifier, password: string) {
+  async function login(identifier: LoginIdentifier, password: string, audience: LoginAudience = 'client') {
     loading.value = true
     errorMessage.value = ''
 
     try {
-      // Sans serveur : les deux comptes d'équipe d'exemple (voir app/utils/mockStaff.ts) passent par ce même formulaire.
-      const mockStaff = config.public.adminMock && identifier.kind === 'email' ? findMockStaff(identifier.value, password) : null
+      // Sans serveur : les comptes d'équipe d'exemple (voir app/utils/mockStaff.ts) ne s'ouvrent que par la page de l'équipe.
+      const mockStaff = audience === 'staff' && config.public.adminMock && identifier.kind === 'email' ? findMockStaff(identifier.value, password) : null
       if (mockStaff) {
         startMockStaffAccount(mockStaff)
         return true
@@ -192,20 +218,30 @@ export function useAuth() {
             body: {
               [identifier.kind]: identifier.value,
               password,
+              audience,
               device_name: 'lemasculin-web'
             }
           }
         )
 
+      if (isStaffRole(response.user?.role) !== (audience === 'staff')) {
+        await revokeForeignToken(response.token)
+        errorMessage.value = BAD_CREDENTIALS
+        return false
+      }
+
       startSession(response)
       return true
     } catch (error: any) {
-      errorMessage.value =
+      // Serveur injoignable (aucune réponse du tout) : ce n'est pas un problème d'identifiants, on le dit.
+      const unreachable = !(error instanceof AccountApiError) && !error?.response && !error?.statusCode && !error?.status
+      const base =
         error?.data?.errors?.email?.[0] ||
         error?.data?.errors?.phone?.[0] ||
         error?.data?.message ||
         (error instanceof AccountApiError ? error.message : '') ||
-        'Connexion impossible. Vérifiez vos identifiants.'
+        (unreachable ? 'Le serveur ne répond pas pour le moment. Réessayez dans un instant.' : 'Connexion impossible. Vérifiez vos identifiants.')
+      errorMessage.value = base
       return false
     } finally {
       loading.value = false

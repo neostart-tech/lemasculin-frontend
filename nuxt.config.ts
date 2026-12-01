@@ -1,3 +1,9 @@
+import { resolveAdminBase } from './app/utils/adminPath'
+
+// Adresse de l'administration : NUXT_PUBLIC_ADMIN_PATH (ex. /masculin/administrateur). Lue à la construction du site : après l'avoir changée, relancer `npm run dev` ou reconstruire.
+// Voir app/utils/adminPath.ts : tous les liens de l'admin et les pages elles-mêmes suivent cette valeur.
+const ADMIN_BASE = resolveAdminBase(process.env.NUXT_PUBLIC_ADMIN_PATH)
+
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
 
@@ -17,7 +23,8 @@ export default defineNuxtConfig({
     '~/assets/css/club.css',
     '~/assets/css/reveal.css',
     '~/assets/css/masculin-home.css',
-    '~/assets/css/salon-chooser.css'
+    '~/assets/css/salon-chooser.css',
+    '~/assets/css/messages.css'
   ],
 
   runtimeConfig: {
@@ -80,6 +87,15 @@ export default defineNuxtConfig({
       reviewsFromApi:
         process.env.NUXT_PUBLIC_REVIEWS_FROM_API === 'true',
 
+      // Formulaire de contact et inscription à la lettre d'information : POST /public/messages (sinon, démonstration seulement).
+      messagesFromApi:
+        process.env.NUXT_PUBLIC_MESSAGES_FROM_API === 'true',
+
+      // Adresse du site Sab Esthétique (lien « Découvrir Sab Esthétique » du pied de page). Vide = rien n'est affiché.
+      sabSiteUrl:
+        process.env.NUXT_PUBLIC_SAB_SITE_URL ||
+        '',
+
       siteUrl:
         process.env.NUXT_PUBLIC_SITE_URL ||
         'http://localhost:3000',
@@ -94,10 +110,6 @@ export default defineNuxtConfig({
 
       whatsappPhone:
         process.env.NUXT_PUBLIC_WHATSAPP_PHONE ||
-        '',
-
-      newsletterEmail:
-        process.env.NUXT_PUBLIC_NEWSLETTER_EMAIL ||
         '',
 
       instagramUrl:
@@ -121,7 +133,7 @@ export default defineNuxtConfig({
 
   // L'admin se charge seulement dans le navigateur : le jeton de connexion y est gardé (sessionStorage).
   routeRules: {
-    '/admin/**': { ssr: false },
+    [`${ADMIN_BASE}/**`]: { ssr: false, headers: { 'X-Robots-Tag': 'noindex, nofollow, noarchive' } },
     // Pages privées de la cliente : rendues dans le navigateur (la session n'existe que là), jamais indexées.
     '/mon-espace': { ssr: false },
     '/mon-espace/**': { ssr: false },
@@ -141,7 +153,7 @@ export default defineNuxtConfig({
       // Pas de JavaScript ou animations réduites : rien n'est caché. Si l'effet n'a pas démarré au bout de 4 s, on rend tout visible.
       script: [
         {
-          innerHTML: "(function(){try{var d=document.documentElement;if(window.matchMedia('(prefers-reduced-motion: reduce)').matches||location.pathname.indexOf('/admin')===0)return;d.classList.add('reveal-on');setTimeout(function(){if(!d.classList.contains('reveal-ready'))d.classList.remove('reveal-on')},4000)}catch(e){}})();",
+          innerHTML: "(function(){try{var d=document.documentElement;if(window.matchMedia('(prefers-reduced-motion: reduce)').matches||location.pathname.indexOf('" + ADMIN_BASE + "')===0)return;d.classList.add('reveal-on');setTimeout(function(){if(!d.classList.contains('reveal-ready'))d.classList.remove('reveal-on')},4000)}catch(e){}})();",
           tagPosition: 'head'
         }
       ],
@@ -166,6 +178,28 @@ export default defineNuxtConfig({
           content: '#0A0A0A'
         }
       ]
+    }
+  },
+
+  // Les pages du dossier app/pages/admin sont servies sous l'adresse choisie (ADMIN_BASE) et non sous /admin, qui répond alors « introuvable ».
+  hooks: {
+    'pages:extend'(pages) {
+      const move = (list: { path: string; children?: unknown[] }[]) => {
+        for (const page of list) {
+          if (page.path === '/admin' || page.path.startsWith('/admin/')) {
+            page.path = `${ADMIN_BASE}${page.path.slice('/admin'.length)}`
+          }
+          if (Array.isArray(page.children)) move(page.children as { path: string; children?: unknown[] }[])
+        }
+      }
+      move(pages as { path: string; children?: unknown[] }[])
+    }
+  },
+
+  // Valeur lue par app/utils/adminPath.ts (même valeur côté navigateur et côté serveur).
+  vite: {
+    define: {
+      __ADMIN_BASE__: JSON.stringify(ADMIN_BASE)
     }
   },
 

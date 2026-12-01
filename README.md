@@ -6,13 +6,14 @@ Ce projet reprend le code et les fonctionnalités de Sab Esthétique avec l'habi
 
 ## Démarrer
 
-```bash
+```powershell
 npm install
-cp .env.example .env
-NUXT_PUBLIC_ADMIN_MOCK=true npm run dev   # mode démonstration, sans back
+Copy-Item .env.demo .env -Force      # mode démonstration, sans back (Mac / Linux : cp .env.demo .env)
+npm run dev
 ```
 
-Puis http://localhost:3000 (site) et http://localhost:3000/admin (connexion de l'équipe : voir `LISEZMOI-ADMIN.md`).
+Puis http://localhost:3000 (site) et http://localhost:3000/masculin/administrateur (connexion de l'équipe : voir `LISEZMOI-ADMIN.md`).
+Avec le vrai serveur : partir de `.env.example` (mode démonstration coupé) et renseigner `NUXT_PUBLIC_API_BASE_URL`.
 
 ## Contrôles
 

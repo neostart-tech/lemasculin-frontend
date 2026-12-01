@@ -1,5 +1,5 @@
 /**
- * Protège « Mon espace » : il faut être connecté. Sans session, on renvoie vers la connexion
+ * Protège « Mon espace » : il faut être connecté avec un compte de client (une session d'équipe n'ouvre pas cet espace). Sans session de client, on renvoie vers la connexion
  * puis on ramène ici (paramètre redirect). La vraie protection reste côté API (routes /me/*).
  */
 export default defineNuxtRouteMiddleware(async (to) => {
@@ -7,11 +7,11 @@ export default defineNuxtRouteMiddleware(async (to) => {
     return
   }
 
-  const { isAuthenticated, initialize } = useAuth()
+  const { isClient, initialize } = useAuth()
 
   await initialize()
 
-  if (!isAuthenticated.value) {
+  if (!isClient.value) {
     return navigateTo({
       path: '/connexion',
       query: { redirect: to.fullPath }

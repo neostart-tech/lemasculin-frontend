@@ -14,6 +14,7 @@ useSeoMeta({
     <HomePackages />
     <HomeGallery />
     <HomeCommitments />
+    <HomeAdvice />
     <HomeReviews />
 
     <section class="section final-cta mh-final">

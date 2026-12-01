@@ -42,7 +42,7 @@ const itemsCount = (order: Order) => order.lines.reduce((sum, line) => sum + lin
         <h1>Compte de l’équipe</h1>
         <p>Les commandes de la boutique sont suivies dans l’administration.</p>
         <div class="login-actions">
-          <NuxtLink to="/admin/commandes" class="button button-primary login-primary-action">Ouvrir les commandes</NuxtLink>
+          <NuxtLink :to="adminPath('/commandes')" class="button button-primary login-primary-action">Ouvrir les commandes</NuxtLink>
         </div>
       </div>
 

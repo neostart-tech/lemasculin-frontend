@@ -158,11 +158,11 @@ const emptyText = computed(() => {
       </div>
 
       <div class="ad-head-actions">
-        <NuxtLink v-if="isAdmin" to="/admin/clients/badges" class="ad-btn ad-btn-secondary">
+        <NuxtLink v-if="isAdmin" :to="adminPath('/clients/badges')" class="ad-btn ad-btn-secondary">
           <AdminIcon name="star" :size="18" />
           Régler les badges
         </NuxtLink>
-        <NuxtLink to="/admin/clients/nouveau" class="ad-btn ad-btn-primary">
+        <NuxtLink :to="adminPath('/clients/nouveau')" class="ad-btn ad-btn-primary">
           <AdminIcon name="plus" :size="18" />
           Nouveau client
         </NuxtLink>
@@ -219,7 +219,7 @@ const emptyText = computed(() => {
       <div v-else-if="result && result.data.length === 0" class="ad-empty">
         <h2>{{ hasFilter ? 'Aucun résultat.' : 'Aucun client pour le moment.' }}</h2>
         <p>{{ emptyText }}</p>
-        <NuxtLink v-if="!hasFilter" to="/admin/clients/nouveau" class="ad-btn ad-btn-primary">
+        <NuxtLink v-if="!hasFilter" :to="adminPath('/clients/nouveau')" class="ad-btn ad-btn-primary">
           <AdminIcon name="plus" :size="18" />
           Créer la première fiche
         </NuxtLink>
@@ -266,14 +266,14 @@ const emptyText = computed(() => {
                 <td class="ad-cell-full ad-right">
                   <div class="ad-actions ad-actions-wrap">
                     <NuxtLink
-                      :to="`/admin/passages/nouveau?client=${item.id}`"
+                      :to="adminPath(`/passages/nouveau?client=${item.id}`)"
                       class="ad-btn ad-btn-primary ad-btn-sm"
                       :aria-label="`Enregistrer un passage pour ${item.name}`"
                     >
                       <AdminIcon name="plus" :size="16" />
                       Passage
                     </NuxtLink>
-                    <NuxtLink :to="`/admin/clients/${item.id}`" class="ad-btn ad-btn-secondary ad-btn-sm" :aria-label="`Ouvrir la fiche de ${item.name}`">
+                    <NuxtLink :to="adminPath(`/clients/${item.id}`)" class="ad-btn ad-btn-secondary ad-btn-sm" :aria-label="`Ouvrir la fiche de ${item.name}`">
                       Fiche
                     </NuxtLink>
                   </div>

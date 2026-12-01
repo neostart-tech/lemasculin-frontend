@@ -25,7 +25,7 @@ export type OrderStatus = 'pending_payment' | 'payment_failed' | 'paid' | 'ready
 export type OrderReception = 'pickup' | 'delivery'
 
 /** Moyens de paiement en ligne (« Espèces » n'en fait pas partie). */
-export type OnlinePaymentMethod = Extract<PaymentMethodId, 'mixx' | 'moov' | 'card'>
+export type OnlinePaymentMethod = Extract<PaymentMethodId, 'mixx' | 'moov' | 'xpress' | 'card'>
 
 export type OrderLine = {
   product_id: number | null
@@ -39,6 +39,10 @@ export type OrderDelivery = {
   address: string
   recipient: string
   phone: string
+  /** Jour de livraison souhaité (AAAA-MM-JJ), choisi par le client. Un souhait : l'équipe le confirme. */
+  date: string | null
+  /** Heure de livraison souhaitée (HH:MM). */
+  time: string | null
 }
 
 export type Order = {
@@ -78,7 +82,15 @@ export type CreateOrderInput = {
   reception: OrderReception
   zone_id: number | null
   address_id: number | null
+  /** Livraison : jour (AAAA-MM-JJ) et heure (HH:MM) souhaités. Null au retrait. */
+  delivery_date: string | null
+  delivery_time: string | null
   payment_method: OnlinePaymentMethod
+  /**
+   * Un code unique par tentative de commande : si le client clique deux fois ou si la réponse se perd, le serveur doit renvoyer
+   * la même commande au lieu d'en créer une seconde.
+   */
+  idempotency_key: string
 }
 
 /** `assignment: 'unassigned'` = les commandes que le gérant n'a encore attribuées à personne. */

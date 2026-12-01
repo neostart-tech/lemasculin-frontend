@@ -135,7 +135,7 @@ onBeforeUnmount(revokePreview)
 
 <template>
   <div>
-    <NuxtLink to="/admin/galerie" class="ad-back">
+    <NuxtLink :to="adminPath('/galerie')" class="ad-back">
       <AdminIcon name="back" :size="18" />
       Toute la galerie
     </NuxtLink>
@@ -151,13 +151,13 @@ onBeforeUnmount(revokePreview)
     <div v-if="!isAdmin" class="ad-card ad-empty">
       <h2>Réservé au gérant</h2>
       <p>Seul le gérant peut ajouter des photos à la galerie.</p>
-      <NuxtLink to="/admin" class="ad-btn ad-btn-secondary">Retour au tableau de bord</NuxtLink>
+      <NuxtLink :to="adminPath()" class="ad-btn ad-btn-secondary">Retour au tableau de bord</NuxtLink>
     </div>
 
     <form v-else class="ad-new" novalidate :aria-busy="saving" @submit.prevent="submit">
       <p v-if="added" class="ad-alert ad-alert-ok" role="status">
         {{ added }}
-        <NuxtLink to="/admin/galerie" class="ad-inline-link">Voir la galerie</NuxtLink>
+        <NuxtLink :to="adminPath('/galerie')" class="ad-inline-link">Voir la galerie</NuxtLink>
       </p>
       <p v-if="formError" class="ad-alert ad-alert-error" role="alert">{{ formError }}</p>
 
@@ -215,7 +215,7 @@ onBeforeUnmount(revokePreview)
         <button type="submit" class="ad-btn ad-btn-primary" :disabled="saving">
           {{ saving ? 'Envoi de la photo…' : 'Ajouter à la galerie' }}
         </button>
-        <NuxtLink to="/admin/galerie" class="ad-btn ad-btn-secondary">Annuler</NuxtLink>
+        <NuxtLink :to="adminPath('/galerie')" class="ad-btn ad-btn-secondary">Annuler</NuxtLink>
       </div>
     </form>
 

@@ -59,7 +59,7 @@ const filtered = computed(() => {
 
 const hasFilter = computed(() => Boolean(statusFilter.value || search.value.trim()))
 const publishedCount = computed(() => items.value.filter(article => article.status === 'published').length)
-// Peu de articles : pas besoin de recherche. Le filtre d'état n'apparaît que s'il y a des brouillons.
+// Peu d’articles : pas besoin de recherche. Le filtre d'état n'apparaît que s'il y a des brouillons.
 const showSearch = computed(() => items.value.length > 6 || Boolean(search.value.trim()))
 const showStatus = computed(() => (items.value.length > 0 && publishedCount.value < items.value.length) || Boolean(statusFilter.value))
 
@@ -177,7 +177,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
         <h1 id="art-title" class="ad-title" tabindex="-1">Vos <em>articles.</em></h1>
         <p class="ad-lead">Les articles de la page Articles du site.</p>
       </div>
-      <NuxtLink v-if="isAdmin" to="/admin/conseils/nouveau" class="ad-btn ad-btn-primary">
+      <NuxtLink v-if="isAdmin" :to="adminPath('/conseils/nouveau')" class="ad-btn ad-btn-primary">
         <AdminIcon name="plus" :size="18" />
         Nouveau article
       </NuxtLink>
@@ -186,7 +186,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
     <div v-if="!isAdmin" class="ad-card ad-empty">
       <h2>Réservé au gérant</h2>
       <p>Seul le gérant peut modifier les articles du site.</p>
-      <NuxtLink to="/admin" class="ad-btn ad-btn-secondary">Retour au tableau de bord</NuxtLink>
+      <NuxtLink :to="adminPath()" class="ad-btn ad-btn-secondary">Retour au tableau de bord</NuxtLink>
     </div>
 
     <p v-else-if="loading" class="ad-loading">Chargement des articles…</p>
@@ -205,7 +205,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
       <div v-if="items.length === 0" class="ad-card ad-empty">
         <h2>Aucun article pour l’instant</h2>
         <p>Écrivez votre premier article : il s’affichera sur la page Articles dès que vous l’affichez.</p>
-        <NuxtLink to="/admin/conseils/nouveau" class="ad-btn ad-btn-primary">
+        <NuxtLink :to="adminPath('/conseils/nouveau')" class="ad-btn ad-btn-primary">
           <AdminIcon name="plus" :size="18" />
           Écrire le premier article
         </NuxtLink>
@@ -274,13 +274,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
                       {{ articleStatusLabel(article.status) }}
                     </span>
                     <span v-if="article.published_at" class="ad-hint">{{ formatArticleDate(article.published_at) }}</span>
-                    <span v-if="!article.body.trim()" class="ad-tag" title="Sans texte, la carte du article n’a pas de lien sur le site.">Texte à écrire</span>
+                    <span v-if="!article.body.trim()" class="ad-tag" title="Sans texte, la carte de l’article n’a pas de lien sur le site.">Texte à écrire</span>
                   </span>
                 </td>
 
                 <td class="ad-cell-full ad-right">
                   <div class="ad-actions">
-                    <NuxtLink :to="`/admin/conseils/${article.id}`" class="ad-btn ad-btn-secondary ad-btn-sm" :aria-label="`Modifier « ${article.title} »`">
+                    <NuxtLink :to="adminPath(`/conseils/${article.id}`)" class="ad-btn ad-btn-secondary ad-btn-sm" :aria-label="`Modifier « ${article.title} »`">
                       <AdminIcon name="edit" :size="16" />
                       Modifier
                     </NuxtLink>
@@ -326,10 +326,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
 
     <div v-if="removing" class="ad-modal-back" @click.self="closeRemove">
       <div class="ad-modal" role="dialog" aria-modal="true" aria-labelledby="ad-remove-title">
-        <h2 id="ad-remove-title">Supprimer ce article ?</h2>
+        <h2 id="ad-remove-title">Supprimer cet article ?</h2>
         <p>« {{ removing.title }} » sera supprimé définitivement. Si vous voulez seulement qu’il ne s’affiche plus sur le site, masquez-le plutôt.</p>
         <div class="ad-modal-actions">
-          <button ref="keepButton" type="button" class="ad-btn ad-btn-secondary" @click="closeRemove">Garder le article</button>
+          <button ref="keepButton" type="button" class="ad-btn ad-btn-secondary" @click="closeRemove">Garder l’article</button>
           <button type="button" class="ad-btn ad-btn-danger" @click="doRemove">Supprimer</button>
         </div>
       </div>

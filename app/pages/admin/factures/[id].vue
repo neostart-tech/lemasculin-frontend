@@ -118,7 +118,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
 
 <template>
   <div>
-    <NuxtLink to="/admin/factures" class="ad-back no-print">
+    <NuxtLink :to="adminPath('/factures')" class="ad-back no-print">
       <AdminIcon name="back" :size="16" />
       Toutes les factures
     </NuxtLink>
@@ -126,7 +126,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
     <div v-if="!isAdmin" class="ad-card ad-empty">
       <h2>Réservé au gérant</h2>
       <p>Seul le gérant fait les factures et suit les paiements.</p>
-      <NuxtLink to="/admin" class="ad-btn ad-btn-secondary">Retour au tableau de bord</NuxtLink>
+      <NuxtLink :to="adminPath()" class="ad-btn ad-btn-secondary">Retour au tableau de bord</NuxtLink>
     </div>
 
     <p v-else-if="loading" class="ad-loading">Chargement de la facture…</p>
@@ -134,7 +134,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
     <div v-else-if="loadError || !item" class="ad-empty">
       <h2>Facture introuvable.</h2>
       <p>{{ loadError || 'Cette facture n’existe pas ou a été supprimée.' }}</p>
-      <NuxtLink to="/admin/factures" class="ad-btn ad-btn-primary">Retour aux factures</NuxtLink>
+      <NuxtLink :to="adminPath('/factures')" class="ad-btn ad-btn-primary">Retour aux factures</NuxtLink>
     </div>
 
     <template v-else>

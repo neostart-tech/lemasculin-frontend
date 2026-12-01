@@ -170,7 +170,7 @@ const emptyText = computed(() => {
         <p class="ad-lead">Les forfaits vendus à vos clients : séances restantes, dates et montants.</p>
       </div>
 
-      <NuxtLink v-if="isAdmin" to="/admin/abonnements/nouveau" class="ad-btn ad-btn-primary">
+      <NuxtLink v-if="isAdmin" :to="adminPath('/abonnements/nouveau')" class="ad-btn ad-btn-primary">
         <AdminIcon name="plus" :size="18" />
         Vendre un abonnement
       </NuxtLink>
@@ -179,7 +179,7 @@ const emptyText = computed(() => {
     <div v-if="!isAdmin" class="ad-card ad-empty">
       <h2>Réservé au gérant</h2>
       <p>Seul le gérant vend et suit les abonnements. Pour un client abonnée, la séance se choisit en enregistrant son passage.</p>
-      <NuxtLink to="/admin" class="ad-btn ad-btn-secondary">Retour au tableau de bord</NuxtLink>
+      <NuxtLink :to="adminPath()" class="ad-btn ad-btn-secondary">Retour au tableau de bord</NuxtLink>
     </div>
 
     <template v-else>
@@ -235,7 +235,7 @@ const emptyText = computed(() => {
         <div v-else-if="result && result.data.length === 0" class="ad-empty">
           <h2>{{ hasFilter ? 'Aucun résultat.' : 'Aucun abonnement pour le moment.' }}</h2>
           <p>{{ emptyText }}</p>
-          <NuxtLink v-if="!hasFilter" to="/admin/abonnements/nouveau" class="ad-btn ad-btn-primary">
+          <NuxtLink v-if="!hasFilter" :to="adminPath('/abonnements/nouveau')" class="ad-btn ad-btn-primary">
             <AdminIcon name="plus" :size="18" />
             Vendre un premier abonnement
           </NuxtLink>
@@ -259,7 +259,7 @@ const emptyText = computed(() => {
               <tbody>
                 <tr v-for="item in result.data" :key="item.id">
                   <td class="ad-cell-full ad-two">
-                    <strong><NuxtLink :to="`/admin/clients/${item.client_id}`">{{ item.client_name }}</NuxtLink></strong>
+                    <strong><NuxtLink :to="adminPath(`/clients/${item.client_id}`)">{{ item.client_name }}</NuxtLink></strong>
                     <small>{{ item.client_phone || '—' }}</small>
                   </td>
 
@@ -284,7 +284,7 @@ const emptyText = computed(() => {
                   </td>
 
                   <td class="ad-cell-full ad-right">
-                    <NuxtLink :to="`/admin/abonnements/${item.id}`" class="ad-btn ad-btn-secondary ad-btn-sm" :aria-label="`Ouvrir l’abonnement de ${item.client_name}`">
+                    <NuxtLink :to="adminPath(`/abonnements/${item.id}`)" class="ad-btn ad-btn-secondary ad-btn-sm" :aria-label="`Ouvrir l’abonnement de ${item.client_name}`">
                       Ouvrir
                     </NuxtLink>
                   </td>

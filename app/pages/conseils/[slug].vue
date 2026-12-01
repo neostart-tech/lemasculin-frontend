@@ -34,17 +34,17 @@ function reload() {
       <div class="container reading-wrap">
         <NuxtLink to="/conseils" class="reading-back">← Tous les articles</NuxtLink>
 
-        <p v-if="state === 'loading'" class="reading-status" role="status">Chargement du article…</p>
+        <p v-if="state === 'loading'" class="reading-status" role="status">Chargement de l’article…</p>
 
         <div v-else-if="state === 'error'" class="reading-status" role="alert">
-          <h1 class="reading-title">Ce article n’est pas disponible pour le moment.</h1>
+          <h1 class="reading-title">Cet article n’est pas disponible pour le moment.</h1>
           <p>Le chargement a échoué. Réessayez dans un instant.</p>
           <button type="button" class="button button-primary" @click="reload">Réessayer</button>
         </div>
 
         <div v-else-if="state === 'missing' || !article" class="reading-status">
           <h1 class="reading-title">Article introuvable</h1>
-          <p>Ce article n’existe pas ou n’est plus affiché.</p>
+          <p>Cet article n’existe pas ou n’est plus affiché.</p>
           <NuxtLink to="/conseils" class="button button-primary">Voir tous les articles</NuxtLink>
         </div>
 
