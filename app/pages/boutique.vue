@@ -35,7 +35,7 @@ const config = useRuntimeConfig()
 
 // Avec le vrai serveur, les produits et les stocks viennent de la session (GET /stock). Sans serveur (démonstration), ils viennent de
 // l'admin et se voient sans connexion : sinon un visiteur ne verrait jamais les produits ajoutés dans l'admin.
-const stockAvailable = computed(() => isClient.value || Boolean(config.public.adminMock))
+const stockAvailable = computed(() => true)
 
 const remoteProducts = ref<StockProduct[]>([])
 const loadingProducts = ref(false)
