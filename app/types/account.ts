@@ -55,6 +55,8 @@ export type DeliveryAddress = {
 }
 
 export type AddressInput = Omit<DeliveryAddress, 'id'>
+/** Une adresse en cours de saisie à l'inscription : `uid` ne sert qu'à suivre le bloc à l'écran (il n'est jamais envoyé). */
+export type SignupAddress = AddressInput & { uid: number }
 export type AddressErrors = Partial<Record<'label' | 'recipient' | 'phone' | 'city' | 'district' | 'details', string>>
 
 export type PasswordInput = { current_password: string; password: string; password_confirmation: string }

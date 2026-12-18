@@ -42,7 +42,13 @@ const paths: Record<string, string> = {
   tag: 'M3 12V4h8l10 10-8 8zM7.5 8h.01',
   chart: 'M4 20V11M10 20V4M16 20v-6M2 20h20',
   download: 'M12 4v11M7 11l5 5 5-5M5 20h14',
-  switch: 'M4 8h15l-3.5-3.5M20 16H5l3.5 3.5'
+  switch: 'M4 8h15l-3.5-3.5M20 16H5l3.5 3.5',
+  tasks: 'M10 6h10M10 12h10M10 18h10M3.5 6.5l1.5 1.5 3-3.5M3.5 12.5l1.5 1.5 3-3.5M3.5 18.5l1.5 1.5 3-3.5',
+  shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',
+  plug: 'M9 3v5M15 3v5M6 8h12v4a6 6 0 01-12 0zM12 18v3',
+  copy: 'M9 9h11v11H9zM5 15V4h11',
+  flask: 'M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3M8 15h8',
+  rocket: 'M5 19c0-3 2-5 3-5M14 4c4 0 6 2 6 6-2 4-5 7-9 8l-5-5c1-4 4-7 8-9zM15 9h.01'
 }
 </script>
 

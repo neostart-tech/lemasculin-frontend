@@ -183,6 +183,10 @@ export type AdminReservation = {
   /** Proposition à valider avec l'API : le coiffeur (ou membre de l'équipe) qui s'en occupe. Null = pas encore affecté. */
   staff_id?: number | null
   staff_name?: string | null
+  /** Proposition à valider avec l'API : état du dernier SMS envoyé à la cliente pour ce rendez-vous. Absent ou null = rien d'envoyé. */
+  sms_status?: 'queued' | 'sent' | 'failed' | 'skipped' | null
+  /** Date d'envoi (ISO) du dernier SMS, si l'API la donne. */
+  sms_sent_at?: string | null
 }
 
 export type ReservationPeriod = 'today' | 'upcoming' | 'past' | 'all'
@@ -358,17 +362,28 @@ export type AdminUser = {
   id: number
   name: string
   email: string
+  /** Niveau du compte : « admin » (gérance) ou « employee » (équipe). Il vient du rôle attribué. */
   role: StaffRole
   /** Poste dans le salon (« Coiffeur », « Barbier »…) : dit « employé de quoi ». Vide = non précisé. */
   job_title: string
   /** Soins que cette personne réalise (identifiants du catalogue). Vide = non précisé. */
   service_ids: number[]
+  /** Rôle attribué (voir Rôles). Null = rôle par défaut du niveau (Gérant ou Employé). */
+  role_id?: number | null
+  /** Nom du rôle attribué, pour l'affichage. */
+  role_name?: string
+  /** Faux = le rôle de cette personne est désactivé : son accès est suspendu. */
+  role_active?: boolean
+  /** Vrai = super administrateur (seul à gérer les rôles). Jamais modifiable depuis l'interface. */
+  is_super_admin?: boolean
 }
 
 export type UserFormValues = {
   name: string
   email: string
   role: StaffRole
+  /** Rôle attribué (seul le super administrateur le choisit). Null = rôle par défaut du niveau. */
+  role_id: number | null
   job_title: string
   service_ids: number[]
   /** Mot de passe : obligatoire pour un nouveau compte ; à la modification, vide = inchangé. */
@@ -379,6 +394,156 @@ export type UserFormErrors = Partial<Record<keyof UserFormValues, string>>
 
 /** Ce que le front envoie à l'API (à la modification, seulement les champs changés). */
 export type AdminUserInput = UserFormValues
+
+/* ---------- Rôles, permissions et tâches (super administrateur) ---------- */
+
+/** Une permission = une partie de l'administration. « roles » (gérer les rôles) et « integrations » (services connectés) ne sont jamais données : elles sont réservées au super administrateur. */
+export type PermissionKey =
+  | 'appointments'
+  | 'availability'
+  | 'clients'
+  | 'accounts'
+  | 'visits'
+  | 'orders'
+  | 'invoices'
+  | 'subscriptions'
+  | 'referral'
+  | 'services'
+  | 'packages'
+  | 'products'
+  | 'reports'
+  | 'gallery'
+  | 'articles'
+  | 'reviews'
+  | 'messages'
+  | 'site'
+  | 'users'
+  | 'tasks'
+  | 'roles'
+  | 'integrations'
+
+export type AdminRole = {
+  id: number
+  name: string
+  description: string
+  /** Niveau : « admin » (gérance) ou « employee » (équipe). Une équipe ne peut recevoir que les permissions d'équipe. */
+  level: StaffRole
+  permissions: PermissionKey[]
+  /** Faux = rôle désactivé : les personnes qui l'ont n'accèdent plus à l'administration (leur compte reste). */
+  is_active: boolean
+  /** Rôles de départ (Gérant, Employé) : ni supprimés, ni désactivés, permissions figées. */
+  is_system: boolean
+  /** Nombre de comptes qui ont ce rôle. */
+  users_count: number
+}
+
+export type RoleFormValues = {
+  name: string
+  description: string
+  level: StaffRole
+  permissions: PermissionKey[]
+  is_active: boolean
+}
+
+export type RoleFormErrors = Partial<Record<keyof RoleFormValues, string>>
+
+export type AdminRoleInput = RoleFormValues
+
+export type TaskStatus = 'todo' | 'doing' | 'done'
+
+export type AdminTask = {
+  id: number
+  title: string
+  description: string
+  assignee_id: number
+  assignee_name: string
+  /** Date limite (AAAA-MM-JJ) ou vide. */
+  due_date: string
+  status: TaskStatus
+  created_by_name: string
+  created_at: string
+  completed_at: string | null
+}
+
+export type TaskFormValues = {
+  title: string
+  description: string
+  assignee_id: number | null
+  due_date: string
+}
+
+export type TaskFormErrors = Partial<Record<keyof TaskFormValues, string>>
+
+export type AdminTaskInput = {
+  title: string
+  description: string
+  assignee_id: number
+  due_date: string
+}
+
+/* ---------- Services connectés (SMS, WhatsApp, paiement, e-mail) : super administrateur ---------- */
+
+export type IntegrationCategory = 'sms' | 'whatsapp' | 'payment' | 'email'
+export type IntegrationEnvironment = 'production' | 'test'
+/** `untested` = jamais vérifié (ou résultat inconnu). */
+export type IntegrationCheckStatus = 'ok' | 'failed' | 'untested'
+
+/**
+ * Un service extérieur que le SERVEUR utilise. Les clés (secrets) sont en écriture seule : le navigateur les envoie une fois,
+ * le serveur les garde chiffrées et ne les renvoie jamais. On ne reçoit que `secret_hints` (« ••••a3f9 »).
+ */
+export type AdminIntegration = {
+  id: number
+  category: IntegrationCategory
+  /** Identifiant du fournisseur (voir `app/data/integrations.ts`). */
+  provider: string
+  name: string
+  description: string
+  environment: IntegrationEnvironment
+  is_active: boolean
+  notes: string
+  /** Réglages qui ne sont pas des secrets (expéditeur, pays, serveur SMTP…), par clé de champ. */
+  settings: Record<string, string>
+  /** Pour chaque secret : « ••••a3f9 » s'il est enregistré, null sinon. Jamais la valeur. */
+  secret_hints: Record<string, string | null>
+  last_check_at: string | null
+  last_check_status: IntegrationCheckStatus
+  last_check_message: string
+}
+
+export type IntegrationFormValues = {
+  category: IntegrationCategory
+  provider: string
+  name: string
+  description: string
+  environment: IntegrationEnvironment
+  is_active: boolean
+  notes: string
+  settings: Record<string, string>
+  /** Secrets saisis (écriture seule). Vide = ne rien changer. Jamais gardés par le front après l'envoi. */
+  secrets: Record<string, string>
+}
+
+/** Erreurs par champ : name, description, notes, provider, category, environment, is_active, ou la clé d'un champ technique (api_key, sender_name…). */
+export type IntegrationFormErrors = Record<string, string | undefined>
+
+export type AdminIntegrationInput = IntegrationFormValues
+
+/** Modification : la catégorie et le fournisseur ne changent pas après la création. Seuls les champs modifiés sont envoyés. */
+export type AdminIntegrationPatch = Partial<Omit<IntegrationFormValues, 'category' | 'provider'>>
+
+export type IntegrationTestInput = Pick<IntegrationFormValues, 'category' | 'provider' | 'environment' | 'settings' | 'secrets'> & {
+  /** Service déjà enregistré : le serveur complète avec les secrets gardés (ceux qu'on n'a pas retapés) et note le résultat. */
+  id?: number
+}
+
+export type IntegrationTestResult = {
+  ok: boolean
+  message: string
+  checked_at: string | null
+  /** Vrai en démonstration : rien n'a été envoyé au fournisseur, ce n'est ni un succès ni un échec. */
+  demo?: boolean
+}
 
 /* -------------------------------------------------------------------------- */
 /* Clients et passages (propositions de contrat à valider avec le back)       */

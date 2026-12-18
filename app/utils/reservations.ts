@@ -148,7 +148,20 @@ export function normalizeReservation(payload: unknown): AdminReservation | null 
     created_at: nullableText(raw.created_at),
     promo_code: nullableText(raw.promo_code),
     duration_minutes: positiveInteger(raw.duration_minutes),
-    ...staffOf(raw)
+    ...staffOf(raw),
+    ...smsOf(raw)
+  }
+}
+
+const SMS_STATUSES = ['queued', 'sent', 'failed', 'skipped'] as const
+
+/** Le dernier SMS : `sms_status` + `sms_sent_at`, ou un objet `sms` `{ status, sent_at }`. Absent = rien d'envoyé. */
+function smsOf(raw: Record<string, unknown>): { sms_status: AdminReservation['sms_status']; sms_sent_at: string | null } {
+  const nested = raw.sms && typeof raw.sms === 'object' ? (raw.sms as Record<string, unknown>) : null
+  const status = text(raw.sms_status ?? nested?.status)
+  return {
+    sms_status: (SMS_STATUSES as readonly string[]).includes(status) ? (status as (typeof SMS_STATUSES)[number]) : null,
+    sms_sent_at: nullableText(raw.sms_sent_at ?? nested?.sent_at)
   }
 }
 

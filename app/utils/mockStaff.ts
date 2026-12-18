@@ -13,15 +13,19 @@ export type MockStaffAccount = {
   email: string
   /** Salons auxquels le compte a accès (absent = un seul : celui de ce site). */
   salons?: AccessibleSalon[]
+  /** Super administrateur : le seul compte qui gère les rôles. */
+  superAdmin?: boolean
 }
 
-/** Mot de passe commun aux deux comptes d'exemple (sans serveur seulement). */
+/** Mot de passe commun aux comptes d'exemple (sans serveur seulement). */
 export const MOCK_STAFF_PASSWORD = 'Masculin12345'
 
 // id 1 = gérant, id 2 = premier employé (comme dans la liste des utilisateurs d'exemple, pour « Me l'attribuer »).
 export const MOCK_STAFF_ACCOUNTS: MockStaffAccount[] = [
   { role: 'admin', id: 1, name: 'Gérant', email: 'gerant@lemasculin.local' },
-  { role: 'employee', id: 2, name: 'Employé A', email: 'employee-a@lemasculin.local' }
+  { role: 'employee', id: 2, name: 'Employé A', email: 'employee-a@lemasculin.local' },
+  // Super administrateur : crée les rôles, les active ou les désactive, et attribue rôle et tâches (id 5 : le 4 est la direction).
+  { role: 'admin', id: 5, name: 'Super admin', email: 'superadmin@lemasculin.local', superAdmin: true }
 ]
 
 /**

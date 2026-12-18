@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { OrderApiError, useSimulatedPayment } from '~/services/order-api'
+import { demoPaymentToken, OrderApiError, useSimulatedPayment } from '~/services/order-api'
 import type { Order } from '~/types/order'
 import { paymentLabel } from '~/data/paymentMethods'
 
@@ -45,7 +45,8 @@ async function finish(outcome: 'success' | 'failure') {
   error.value = ''
   try {
     await settle(orderId, outcome)
-    await navigateTo({ path: `/mon-espace/commandes/${orderId}`, query: { paiement: 'retour' } })
+    // Comme l'agrégateur : l'adresse de retour porte un jeton, que la page de la commande retire de l'adresse et fait vérifier par le serveur.
+    await navigateTo({ path: `/mon-espace/commandes/${orderId}`, query: { paiement: 'retour', token: demoPaymentToken(orderId, outcome) } })
   } catch (err) {
     error.value = err instanceof OrderApiError ? err.message : 'Le paiement n’a pas pu être simulé.'
     busy.value = false

@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import { AdminApiError, useAdminApi } from '~/services/admin-api'
 import type { AdminUser } from '~/types/admin'
-import { sameEmail, sortUsers, userRoleLabel, userWorkSummary } from '~/utils/users'
+import { sameEmail, sortUsers, userRoleName, userWorkSummary } from '~/utils/users'
 
 definePageMeta({ layout: 'admin' })
 useSeoMeta({ title: 'Utilisateurs' })
 
-const { user } = useAuth()
+const { user, can } = useAuth()
 const { users, services } = useAdminApi()
 
-// Gérant seulement. La vraie protection reste côté API (403).
-const isAdmin = computed(() => user.value?.role === 'admin')
+// Gérance avec la permission « comptes de l'équipe ». La vraie protection reste côté API (403).
+const isAdmin = computed(() => user.value?.role === 'admin' && can('users'))
 
 // Message laissé par une autre page (par exemple « Compte créé »), affiché une seule fois.
 const flash = useState<string>('ad-flash', () => '')
@@ -126,8 +126,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
     </header>
 
     <div v-if="!isAdmin" class="ad-card ad-empty">
-      <h2>Réservé au gérant</h2>
-      <p>Seul le gérant peut gérer les comptes.</p>
+      <h2>Accès réservé</h2>
+      <p>Votre rôle ne permet pas de gérer les comptes de l’équipe.</p>
       <NuxtLink :to="adminPath()" class="ad-btn ad-btn-secondary">Retour au tableau de bord</NuxtLink>
     </div>
 
@@ -179,7 +179,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
 
                 <td data-label="Rôle et poste">
                   <div class="ad-user-cell">
-                    <span class="ad-tag" :class="{ 'ad-tag-role': account.role === 'admin' }">{{ userRoleLabel(account.role) }}</span>
+                    <span class="ad-tag" :class="{ 'ad-tag-role': account.role === 'admin' }">{{ userRoleName(account) }}</span>
+                    <span v-if="account.role_active === false" class="ad-tag ad-tag-off">Rôle désactivé</span>
                     <strong v-if="userWorkSummary(account, serviceNames).title" class="ad-user-job">{{ userWorkSummary(account, serviceNames).title }}</strong>
                     <small v-if="userWorkSummary(account, serviceNames).services">{{ userWorkSummary(account, serviceNames).services }}</small>
                     <small v-if="!userWorkSummary(account, serviceNames).title && !userWorkSummary(account, serviceNames).services">
@@ -200,7 +201,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
                       Modifier
                     </NuxtLink>
                     <button
-                      v-if="!isMe(account)"
+                      v-if="!isMe(account) && !account.is_super_admin"
                       type="button"
                       class="ad-btn ad-btn-secondary ad-btn-sm"
                       :disabled="busyId !== null"

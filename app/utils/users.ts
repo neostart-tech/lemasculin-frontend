@@ -19,6 +19,12 @@ export function userRoleLabel(role: StaffRole): string {
   return role === 'admin' ? 'Gérant' : 'Employé'
 }
 
+/** Le rôle d'un compte pour l'affichage : « Super admin », le nom du rôle attribué, ou le rôle de départ de son niveau. */
+export function userRoleName(account: Pick<AdminUser, 'role' | 'role_name' | 'is_super_admin'>): string {
+  if (account.is_super_admin) return 'Super admin'
+  return account.role_name?.trim() || userRoleLabel(account.role)
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
@@ -55,7 +61,24 @@ function readUser(payload: unknown): { user: AdminUser | null; staff: boolean } 
       ? [...new Set(record.services.map(entry => Number(isRecord(entry) ? entry.id : entry)).filter(value => Number.isInteger(value) && value > 0))]
       : []
 
-  return { user: { id, name, email, role: record.role, job_title: text(record.job_title ?? record.title), service_ids: serviceIds }, staff: true }
+  const roleId = Number(record.role_id)
+
+  return {
+    user: {
+      id,
+      name,
+      email,
+      role: record.role,
+      job_title: text(record.job_title ?? record.title),
+      service_ids: serviceIds,
+      role_id: Number.isInteger(roleId) && roleId > 0 ? roleId : null,
+      role_name: text(record.role_name),
+      // Sans information, le rôle est considéré actif (on n'affiche pas « désactivé » par erreur de lecture).
+      role_active: record.role_active !== false,
+      is_super_admin: record.is_super_admin === true
+    },
+    staff: true
+  }
 }
 
 export function normalizeUser(payload: unknown): AdminUser | null {
@@ -75,9 +98,10 @@ export function normalizeUserList(payload: unknown): AdminUser[] | null {
   return users
 }
 
-/** Gérant(s) d'abord, puis par nom. */
+/** Le super administrateur, puis les gérants, puis l'équipe ; par nom ensuite. */
 export function sortUsers(users: AdminUser[]): AdminUser[] {
   return [...users].sort((a, b) => {
+    if (Boolean(a.is_super_admin) !== Boolean(b.is_super_admin)) return a.is_super_admin ? -1 : 1
     if (a.role !== b.role) return a.role === 'admin' ? -1 : 1
     return a.name.localeCompare(b.name, 'fr')
   })
@@ -137,7 +161,7 @@ export function mapUserApiErrors(fieldErrors: Record<string, string[]>): UserFor
     if (!message) continue
 
     const key = rawKey.split('.')[0] ?? rawKey
-    if (key === 'name' || key === 'email' || key === 'role' || key === 'password' || key === 'job_title' || key === 'service_ids') errors[key] ??= message
+    if (key === 'name' || key === 'email' || key === 'role' || key === 'role_id' || key === 'password' || key === 'job_title' || key === 'service_ids') errors[key] ??= message
   }
 
   return errors

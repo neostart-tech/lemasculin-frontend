@@ -11,7 +11,7 @@ const route = useRoute()
 const { whatsappUrl, phone, phoneHref } = useSiteInfo()
 const { services, findBySlug } = useServiceCatalog()
 const { isClosedOn, closedReason } = useOpeningHours()
-const { slotsByDate, loadingSlots, submitting, errorMessage, successMessage, loadWeek, submit, reset, totalDuration, totalPrice } = useBooking()
+const { slotsByDate, loadingSlots, submitting, errorMessage, successMessage, smsStatus, loadWeek, submit, reset, totalDuration, totalPrice } = useBooking()
 
 /* ---------- Étapes : prestations → date et créneau → coordonnées ---------- */
 
@@ -177,8 +177,26 @@ function goTo(target: number) { if (canGoTo(target)) step.value = target }
 function next() { if (canLeave.value[step.value] && step.value < 2) step.value += 1 }
 function back() { if (step.value > 0) step.value -= 1 }
 
+// Numéro auquel le SMS part : celui saisi à l'envoi (le formulaire est vidé si la personne refait une demande).
+const confirmedPhone = ref('')
+const isDemo = Boolean(useRuntimeConfig().public.adminMock)
+
+/**
+ * Phrase sur le SMS de confirmation, selon ce que le serveur annonce. On ne dit « envoyé » que si le serveur l'a dit.
+ * En démonstration, aucun SMS n'est envoyé : on le dit franchement.
+ */
+const smsNotice = computed(() => {
+  const phoneText = confirmedPhone.value
+  if (isDemo) return `Démonstration : aucun SMS n’est réellement envoyé. Avec le serveur, un SMS de confirmation partira au ${phoneText}.`
+  if (smsStatus.value === 'sent') return `Un SMS de confirmation vient d’être envoyé au ${phoneText}.`
+  if (smsStatus.value === 'failed') return `Nous n’avons pas pu vous envoyer le SMS de confirmation au ${phoneText}. Votre demande est bien enregistrée : le salon vous confirmera le créneau.`
+  if (smsStatus.value === 'skipped') return 'Aucun SMS n’a été envoyé. Le salon vous confirmera le créneau.'
+  return `Un SMS de confirmation vous est envoyé au ${phoneText}.`
+})
+
 async function handleSubmit() {
   if (!canConfirm.value) return
+  confirmedPhone.value = form.tel.trim()
   await submit(selectedServices.value, {
     date: selectedDate.value,
     time: selectedTime.value,
@@ -258,6 +276,7 @@ useSeoMeta({ title: 'Réservation', description: 'Préparez votre rendez-vous ch
               <span class="rsv-done-icon" aria-hidden="true">✓</span>
               <h2 class="rsv-step-title">Demande enregistrée</h2>
               <p>{{ successMessage }}</p>
+              <p class="rsv-sms" data-testid="sms-notice">{{ smsNotice }}</p>
               <div class="rsv-recap">
                 <p><span>Prestations</span><strong>{{ selectedServices.map(service => service.name).join(', ') }}</strong></p>
                 <p><span>Date</span><strong>{{ chosenDateLabel }} à {{ selectedTime }}</strong></p>
@@ -404,6 +423,7 @@ useSeoMeta({ title: 'Réservation', description: 'Préparez votre rendez-vous ch
                     <span>Numéro de téléphone</span>
                     <input v-model="form.tel" type="tel" autocomplete="tel" inputmode="tel" placeholder="+228 90 00 00 00" required :aria-invalid="Boolean(phoneError)">
                     <small v-if="phoneError" class="rsv-error">{{ phoneError }}</small>
+                    <small v-else class="rsv-hint">Un SMS de confirmation sera envoyé à ce numéro : vérifiez qu’il est correct.</small>
                   </label>
                   <label><span>Code promo ou parrainage</span><input v-model="form.promoCode" type="text" autocomplete="off"></label>
                 </div>
@@ -621,6 +641,7 @@ useSeoMeta({ title: 'Réservation', description: 'Préparez votre rendez-vous ch
 .rsv-fields input:focus-visible { border-color: var(--color-red); outline: 3px solid rgba(140, 90, 58, .18); }
 .rsv-fields input[aria-invalid='true'] { border-color: var(--color-red-deep); }
 .rsv-error { color: var(--color-red-deep); font-size: .85rem; }
+.rsv-hint { color: rgba(26, 18, 8, .66); font-size: .85rem; }
 
 /* Bas de l'étape : retour à gauche, continuer à droite */
 .rsv-nav { display: flex; align-items: center; justify-content: space-between; gap: 16px; border-top: 1px solid rgba(26, 18, 8, .1); padding-top: 22px; }
@@ -631,6 +652,7 @@ useSeoMeta({ title: 'Réservation', description: 'Préparez votre rendez-vous ch
 .rsv-done { display: grid; align-content: center; justify-items: start; gap: 18px; min-height: 100%; }
 .rsv-done-icon { display: grid; width: 64px; height: 64px; place-items: center; border-radius: 50%; background: var(--color-red); color: #fff; font-size: 1.8rem; }
 .rsv-done p { max-width: 520px; margin: 0; }
+.rsv-done .rsv-sms { border-left: 3px solid var(--color-red); padding-left: 12px; font-size: .95rem; }
 .rsv-done .rsv-recap { width: 100%; }
 .rsv-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
 

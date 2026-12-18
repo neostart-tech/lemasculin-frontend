@@ -13,7 +13,10 @@ const { addresses: loadAddresses, saveAddress, removeAddress } = useAccountApi()
 const addresses = ref<DeliveryAddress[]>([])
 const loading = ref(true)
 const loadError = ref('')
-const actionError = ref('')
+// Message laissé par l'inscription quand une adresse n'a pas pu être enregistrée, affiché une seule fois.
+const accountFlash = useState<string>('acc-flash', () => '')
+const actionError = ref(accountFlash.value)
+accountFlash.value = ''
 const notice = ref('')
 const editing = ref<DeliveryAddress | null>(null)
 const confirmingId = ref<number | null>(null)
