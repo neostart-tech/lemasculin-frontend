@@ -3,13 +3,15 @@ import { PAYMENT_METHODS, paymentLabel } from '~/data/paymentMethods'
 import { OrderApiError, useOrderApi } from '~/services/order-api'
 import type { OnlinePaymentMethod, Order } from '~/types/order'
 import { canCancel, canPay, deliverySlotLabel, orderDay, orderStatusInfo, paymentTarget } from '~/utils/orders'
+import { takePaymentToken } from '~/utils/paymentToken'
 
 definePageMeta({ middleware: 'client-area' })
 useSeoMeta({ title: 'Ma commande', robots: 'noindex' })
 
 const route = useRoute()
+const router = useRouter()
 const { isStaff } = useAuth()
-const { get, pay, cancel } = useOrderApi()
+const { get, pay, cancel, verifyPayment } = useOrderApi()
 
 const orderId = Number(String(route.params.id))
 const invalidId = !Number.isInteger(orderId) || orderId < 1
@@ -74,7 +76,44 @@ async function load() {
   }
 }
 
-onMounted(load)
+/* ---------- Jeton de paiement (adresse de retour de l'agrégateur) ---------- */
+
+const verifying = ref(false)
+const verifyError = ref('')
+
+const VERIFY_HELP = 'Ne payez pas une seconde fois : la confirmation arrive en général sous quelques minutes. Si votre compte a été débité, contactez le salon avec le numéro de la commande.'
+
+/** Le serveur vérifie le jeton auprès de l'agrégateur ; la page n'affiche « payé » que si le serveur le dit. */
+async function verifyReturn(token: string) {
+  verifying.value = true
+  verifyError.value = ''
+
+  try {
+    order.value = await verifyPayment({ token, order_id: orderId })
+    polls.value = 0
+    schedulePoll()
+  } catch (error) {
+    verifyError.value = error instanceof OrderApiError && (error.status === 422 || error.status === 404)
+      ? `Ce lien de paiement n’est pas valide ou a déjà servi. ${VERIFY_HELP}`
+      : `Nous n’avons pas pu vérifier votre paiement pour le moment. ${VERIFY_HELP}`
+  } finally {
+    verifying.value = false
+  }
+}
+
+async function start() {
+  // Le jeton quitte l'adresse tout de suite (remplacement : il ne reste pas dans l'historique du navigateur).
+  const { token, present, rest } = takePaymentToken(route.query)
+  if (present) await router.replace({ path: route.path, query: rest, hash: route.hash })
+
+  await load()
+  if (isStaff.value || !order.value) return
+
+  if (token) await verifyReturn(token)
+  else if (present) verifyError.value = `Le lien de retour du paiement est incomplet. ${VERIFY_HELP}`
+}
+
+onMounted(start)
 onBeforeUnmount(stopPolling)
 
 const status = computed(() => orderStatusInfo(order.value?.status ?? '', order.value?.reception))
@@ -152,7 +191,14 @@ async function cancelNow() {
 
         <template v-else>
           <div aria-live="polite">
-            <p v-if="waiting" class="acc-notice" role="status">
+            <p v-if="verifying" class="acc-notice" role="status" data-testid="pay-verifying">
+              <strong>Vérification de votre paiement…</strong>
+            </p>
+            <p v-else-if="verifyError" class="acc-notice" role="alert" data-testid="pay-verify-error">
+              <strong>Paiement non confirmé pour le moment.</strong>
+              {{ verifyError }}
+            </p>
+            <p v-else-if="waiting" class="acc-notice" role="status">
               <strong>Nous attendons la confirmation de votre paiement…</strong>
               Cela peut prendre quelques instants. Vous pouvez rester sur cette page.
             </p>

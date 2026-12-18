@@ -14,7 +14,8 @@ import type {
   ProfileInput,
   RegisterErrors,
   RegisterInput,
-  ResetErrors
+  ResetErrors,
+  SignupAddress
 } from '~/types/account'
 import type { AdminInvoice, AdminReservation, AdminSubscription } from '~/types/admin'
 import { normalizeInvoice } from '~/utils/invoices'
@@ -125,6 +126,26 @@ export function validateAddress(values: AddressInput): AddressErrors {
     district: required(values.district, 'Indiquez le quartier.', ADDRESS_LIMITS.district, 'Ce nom de quartier est trop long.'),
     details: required(values.details, 'Donnez un repère pour le livreur (rue, bâtiment, pharmacie ou carrefour proche…).', ADDRESS_LIMITS.details, `Ce texte est trop long (${ADDRESS_LIMITS.details} caractères au maximum).`)
   })
+}
+
+let signupAddressUid = 0
+
+/** Nouveau bloc d'adresse à l'inscription : le nom et le numéro de la personne sont proposés. */
+export function newSignupAddress(recipient: string, phone: string, isDefault: boolean): SignupAddress {
+  signupAddressUid += 1
+  return { uid: signupAddressUid, label: '', recipient: recipient.trim(), phone: phone.trim(), city: '', district: '', details: '', is_default: isDefault }
+}
+
+/** Un bloc sans ville, quartier, repère ni nom d'adresse est ignoré à l'envoi (le nom et le numéro sont seulement proposés). */
+export function isBlankSignupAddress(address: SignupAddress): boolean {
+  return !address.label.trim() && !address.city.trim() && !address.district.trim() && !address.details.trim()
+}
+
+/** Les adresses à enregistrer, l'adresse par défaut en premier (le serveur donne « par défaut » à la première), sans le suivi d'écran. */
+export function signupAddressesToSave(addresses: SignupAddress[]): AddressInput[] {
+  const filled = addresses.filter(address => !isBlankSignupAddress(address))
+  const chosen = filled.find(address => address.is_default) ?? filled[0]
+  return [...(chosen ? [chosen] : []), ...filled.filter(address => address !== chosen)].map(({ uid: _uid, ...rest }, index) => ({ ...rest, is_default: index === 0 }))
 }
 
 export function normalizeAddress(payload: unknown): DeliveryAddress | null {

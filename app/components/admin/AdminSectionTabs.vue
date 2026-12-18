@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { adminNav, pathMatches } from '~/data/adminNav'
+import { adminNav, pathMatches, tabVisible } from '~/data/adminNav'
 
 /**
  * Onglets en haut des pages d'une même section du menu
@@ -7,7 +7,7 @@ import { adminNav, pathMatches } from '~/data/adminNav'
  * Ils n'apparaissent que s'il y a au moins deux pages permises pour le rôle.
  */
 const route = useRoute()
-const { user } = useAuth()
+const { user, can } = useAuth()
 
 const role = computed(() => (user.value?.role === 'admin' ? 'admin' : 'employee'))
 
@@ -15,7 +15,7 @@ const section = computed(() =>
   adminNav.find(item => item.tabs?.some(tab => pathMatches(route.path, tab.to)))
 )
 
-const tabs = computed(() => (section.value?.tabs ?? []).filter(tab => tab.roles.includes(role.value)))
+const tabs = computed(() => (section.value?.tabs ?? []).filter(tab => tabVisible(tab, role.value, can)))
 
 // Si deux adresses correspondent, la plus précise gagne.
 const activeTo = computed(() =>

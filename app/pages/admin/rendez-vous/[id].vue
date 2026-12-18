@@ -7,7 +7,7 @@ useSeoMeta({ title: 'Rendez-vous' })
 
 const route = useRoute()
 const { user } = useAuth()
-const { reservations, availability, users } = useAdminApi()
+const { reservations, availability, users, isMock } = useAdminApi()
 
 // L'équipe ne voit que les rendez-vous d'aujourd'hui. La vraie protection reste côté API (403).
 const isAdmin = computed(() => user.value?.role === 'admin')
@@ -25,7 +25,7 @@ const loading = ref(!invalidId)
 const loadError = ref(invalidId ? 'Ce rendez-vous n’existe pas ou a été supprimé.' : '')
 const restricted = ref(false)
 const errorMessage = ref('')
-const saving = ref<'status' | 'schedule' | 'note' | 'staff' | null>(null)
+const saving = ref<'status' | 'schedule' | 'note' | 'staff' | 'sms' | null>(null)
 
 const form = reactive({ date: '', time: '', note: '' })
 const errors = reactive<Record<string, string[]>>({})
@@ -127,6 +127,42 @@ async function save(kind: 'status' | 'schedule' | 'note' | 'staff', patch: Param
     applyApiErrors(error)
     await nextTick()
     document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+  } finally {
+    saving.value = null
+  }
+}
+
+/* ---------- SMS de confirmation ---------- */
+
+const SMS_LABELS: Record<string, string> = {
+  sent: 'Envoyé',
+  queued: 'En cours d’envoi',
+  failed: 'Échec de l’envoi',
+  skipped: 'Non envoyé'
+}
+
+const smsLabel = computed(() => {
+  if (isMock) return 'Aucun SMS envoyé (démonstration)'
+  const status = item.value?.sms_status
+  return status ? SMS_LABELS[status] ?? status : 'Pas encore envoyé'
+})
+
+async function resendSms() {
+  if (!item.value || saving.value) return
+
+  saving.value = 'sms'
+  clearErrors()
+  notice.value = ''
+
+  try {
+    const updated = await reservations.notify(reservationId)
+    item.value = updated
+
+    if (isMock) notice.value = 'Démonstration : aucun SMS n’est réellement envoyé. Avec le serveur, le SMS partira au numéro du client.'
+    else if (updated.sms_status === 'failed') errorMessage.value = 'Le SMS n’a pas pu être envoyé. Vérifiez le numéro, ou prévenez le client par téléphone ou WhatsApp.'
+    else notice.value = 'Le SMS de confirmation est renvoyé au client.'
+  } catch (error) {
+    errorMessage.value = errorText(error, 'Le SMS n’a pas pu être renvoyé pour le moment.')
   } finally {
     saving.value = null
   }
@@ -437,7 +473,21 @@ async function saveNote() {
                 <dt>Téléphone</dt>
                 <dd>{{ item.tel || '—' }}</dd>
               </div>
+              <div class="ad-wide">
+                <dt>SMS de confirmation</dt>
+                <dd data-testid="sms-status">
+                  {{ smsLabel }}
+                  <template v-if="!isMock && item.sms_sent_at && splitScheduledAt(item.sms_sent_at)">
+                    · {{ formatShortDate(splitScheduledAt(item.sms_sent_at)?.date ?? '') }} à {{ splitScheduledAt(item.sms_sent_at)?.time }}
+                  </template>
+                </dd>
+              </div>
             </dl>
+            <div v-if="item.tel && isActive">
+              <button type="button" class="ad-btn ad-btn-secondary ad-btn-sm" :disabled="saving !== null" @click="resendSms">
+                {{ saving === 'sms' ? 'Envoi…' : 'Renvoyer le SMS' }}
+              </button>
+            </div>
 
             <div class="ad-contact">
               <a v-if="callLink(item.tel)" :href="callLink(item.tel)" class="ad-btn ad-btn-secondary ad-btn-sm">

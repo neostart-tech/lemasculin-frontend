@@ -1,20 +1,25 @@
 <script setup lang="ts">
 definePageMeta({ layout: 'auth' })
 
-import { AccountApiError, useAccountPublicApi } from '~/services/account-api'
-import type { RegisterErrors, RegisterInput } from '~/types/account'
-import { mapAccountApiErrors, validateRegister } from '~/utils/account'
+import { AccountApiError, useAccountApi, useAccountPublicApi } from '~/services/account-api'
+import type { AddressErrors, RegisterErrors, RegisterInput, SignupAddress } from '~/types/account'
+import { isBlankSignupAddress, mapAccountApiErrors, signupAddressesToSave, validateAddress, validateRegister } from '~/utils/account'
 import { defaultLanding, safeInternalRedirect } from '~/utils/safeRedirect'
 
 const route = useRoute()
 const router = useRouter()
 const { register } = useAccountPublicApi()
+const { saveAddress } = useAccountApi()
+// Message laissé pour la page « Mes adresses » quand une adresse n'a pas pu être enregistrée (affiché une seule fois).
+const accountFlash = useState<string>('acc-flash', () => '')
 // Une session d'équipe n'est pas une session de client : sur cette page, seul un client connecté est « déjà connecté ».
 const { isClient: isAuthenticated, user, initialize, startSession } = useAuth()
 
 // Comme sur la réservation : prénom et nom séparés. Le compte garde « Prénom Nom ».
 const form = reactive({ prenom: '', nom: '', phone: '', email: '', password: '', password_confirmation: '' })
 const errors = ref<RegisterErrors & { prenom?: string }>({})
+const addresses = ref<SignupAddress[]>([])
+const addressErrors = ref<AddressErrors[]>([])
 const formError = ref('')
 const saving = ref(false)
 
@@ -42,11 +47,27 @@ async function submit() {
   if (!form.nom.trim()) found.name = 'Indiquez votre nom.'
   else if (input.name.length > 100) found.name = 'Ce nom est trop long (100 caractères au maximum).'
   errors.value = found
-  if (Object.keys(found).length) return
+
+  // Chaque adresse remplie est vérifiée comme dans « Mes adresses » ; un bloc vide est ignoré.
+  addressErrors.value = addresses.value.map(address => (isBlankSignupAddress(address) ? {} : validateAddress(address)))
+  const addressProblem = addressErrors.value.some(entry => Object.keys(entry).length > 0)
+
+  if (Object.keys(found).length || addressProblem) {
+    await nextTick()
+    document.querySelector<HTMLElement>('.login-field.has-error input')?.focus()
+    return
+  }
 
   saving.value = true
   try {
     startSession(await register(input))
+    const failed = await saveSignupAddresses()
+    if (failed > 0) {
+      // Le compte existe : on ne le refait pas. La page « Mes adresses » dit quelles adresses sont à rajouter.
+      accountFlash.value = `Votre compte est créé. ${failed === 1 ? 'Une adresse n’a pas pu être enregistrée' : `${failed} adresses n’ont pas pu être enregistrées`} : ajoutez-${failed === 1 ? 'la' : 'les'} ici.`
+      await router.push(user.value?.role === 'client' ? '/mon-espace/adresses' : defaultLanding(user.value?.role))
+      return
+    }
     await router.push(requestedPath.value || defaultLanding(user.value?.role))
   } catch (error) {
     if (error instanceof AccountApiError && Object.keys(error.fieldErrors).length) {
@@ -58,6 +79,22 @@ async function submit() {
   } finally {
     saving.value = false
   }
+}
+
+/** Enregistre les adresses saisies (compte déjà créé, session ouverte). Renvoie le nombre d'adresses qui n'ont pas pu l'être. */
+async function saveSignupAddresses(): Promise<number> {
+  let failed = 0
+
+  // L'adresse par défaut part en premier : le serveur donne « par défaut » à la première du carnet.
+  for (const address of signupAddressesToSave(addresses.value)) {
+    try {
+      await saveAddress(address)
+    } catch {
+      failed += 1
+    }
+  }
+
+  return failed
 }
 
 useSeoMeta({
@@ -121,6 +158,13 @@ useSeoMeta({
           :error="errors.password_confirmation"
         />
       </div>
+
+      <AccountSignupAddresses
+        v-model="addresses"
+        :default-name="`${form.prenom} ${form.nom}`"
+        :default-phone="form.phone"
+        :errors="addressErrors"
+      />
 
       <p v-if="formError" class="form-message error-message" role="alert">{{ formError }}</p>
 

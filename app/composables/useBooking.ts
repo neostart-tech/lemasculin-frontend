@@ -1,5 +1,5 @@
 import { useBookingApi } from '~/services/booking-api'
-import type { BookingPayload, BookingSlot } from '~/types/booking'
+import type { BookingPayload, BookingSlot, SmsStatus } from '~/types/booking'
 import type { Service } from '~/types/service'
 
 /**
@@ -64,6 +64,11 @@ export function useBooking() {
   const submitting = ref(false)
   const errorMessage = ref<string | null>(null)
   const successMessage = ref<string | null>(null)
+  /**
+   * Ce que le serveur dit du SMS de confirmation : `null` = il n'en dit rien (on ne prétend jamais qu'il est parti).
+   * En démonstration, aucun SMS n'est envoyé : la page l'indique.
+   */
+  const smsStatus = ref<SmsStatus | null>(null)
 
   /** Identifiants des soins choisis ; vide si l'un d'eux n'en a pas (soins du code, avant le branchement à l'API). */
   function idsOf(services: Service[]): number[] {
@@ -110,7 +115,7 @@ export function useBooking() {
   }
 
   async function submit(services: Service[], payload: Omit<BookingPayload, 'service_id' | 'service_ids'>) {
-    errorMessage.value = null; successMessage.value = null
+    errorMessage.value = null; successMessage.value = null; smsStatus.value = null
     const ids = idsOf(services)
     if (!services.length || !ids.length) { errorMessage.value = 'La réservation en ligne est momentanément indisponible. Contactez directement le salon pour choisir votre rendez-vous.'; return false }
     submitting.value = true
@@ -146,11 +151,12 @@ export function useBooking() {
     try {
       const response = await api.createReservation({ ...payload, service_id: ids[0]!, ...(ids.length > 1 ? { service_ids: ids } : {}) })
       successMessage.value = response.message
+      smsStatus.value = response.sms_status ?? null
       return true
     } catch (error) { errorMessage.value = visitorMessage(error, 'La réservation n’a pas pu être enregistrée. Réessayez dans un instant ou contactez directement le salon.'); return false }
     finally { submitting.value = false }
   }
 
-  function reset() { successMessage.value = null; errorMessage.value = null }
-  return { slotsByDate, loadingSlots, submitting, errorMessage, successMessage, loadWeek, submit, reset, totalDuration, totalPrice }
+  function reset() { successMessage.value = null; errorMessage.value = null; smsStatus.value = null }
+  return { slotsByDate, loadingSlots, submitting, errorMessage, successMessage, smsStatus, loadWeek, submit, reset, totalDuration, totalPrice }
 }

@@ -1,26 +1,71 @@
 <script setup lang="ts">
 import { useAdminApi } from '~/services/admin-api'
-import type { AdminService, UserFormErrors, UserFormValues } from '~/types/admin'
-import { JOB_TITLE_SUGGESTIONS, USER_LIMITS, USER_ROLES } from '~/utils/users'
+import type { AdminRole, AdminService, UserFormErrors, UserFormValues } from '~/types/admin'
+import { roleLevelLabel, sortRoles } from '~/utils/roles'
+import { JOB_TITLE_SUGGESTIONS, USER_LIMITS } from '~/utils/users'
 
 const form = defineModel<UserFormValues>({ required: true })
 
-defineProps<{
+const props = defineProps<{
   errors: UserFormErrors
   isNew: boolean
   /** C'est le compte de la personne connecté : elle ne peut pas changer son propre rôle. */
   isSelf?: boolean
+  /** Le compte modifié est le super administrateur : son rôle ne change pas. */
+  targetIsSuperAdmin?: boolean
+  /** Nom du rôle actuel (compte existant), affiché quand on ne peut pas le choisir. */
+  currentRoleName?: string
 }>()
 
 const showPassword = ref(false)
-const roleHint = computed(() => USER_ROLES.find(role => role.id === form.value.role)?.hint ?? '')
+
+// Le rôle se choisit seulement en super administrateur. Sinon : un nouveau compte est un « Employé », et un compte existant garde son rôle.
+const { isSuperAdmin } = useAuth()
+const { services, roles } = useAdminApi()
+const roleList = ref<AdminRole[]>([])
+const rolesState = ref<'idle' | 'loading' | 'ok' | 'failed'>('idle')
+
+const roleLocked = computed(() => Boolean(props.isSelf || props.targetIsSuperAdmin))
+// Rôles proposés : les actifs, et celui que la personne a déjà (même désactivé, pour ne pas afficher une case vide).
+const roleChoices = computed(() => sortRoles(roleList.value.filter(role => role.is_active || role.id === form.value.role_id)))
+const chosenRole = computed(() => roleList.value.find(role => role.id === form.value.role_id) ?? null)
+const roleHint = computed(() => {
+  if (props.targetIsSuperAdmin) return 'Le rôle du super administrateur ne change pas.'
+  if (props.isSelf) return 'Vous ne pouvez pas changer votre propre rôle.'
+  return chosenRole.value?.description || ''
+})
+
+// Le niveau du compte suit le rôle choisi (gérance ou équipe).
+watch(() => form.value.role_id, (id) => {
+  const role = roleList.value.find(item => item.id === id)
+  if (role && form.value.role !== role.level) form.value.role = role.level
+})
+
+async function loadRoles() {
+  if (!isSuperAdmin.value) return
+
+  rolesState.value = 'loading'
+  try {
+    roleList.value = await roles.list()
+    rolesState.value = 'ok'
+
+    // Nouveau compte : le rôle de départ « Employé » est déjà choisi.
+    if (props.isNew && form.value.role_id === null) {
+      const staff = roleList.value.find(role => role.is_system && role.level === 'employee')
+      if (staff) form.value.role_id = staff.id
+    }
+  } catch {
+    rolesState.value = 'failed'
+  }
+}
 
 // Soins du catalogue, pour dire ce que la personne réalise (facultatif).
-const { services } = useAdminApi()
 const serviceList = ref<AdminService[]>([])
 const servicesState = ref<'loading' | 'ok' | 'failed'>('loading')
 
 onMounted(async () => {
+  void loadRoles()
+
   try {
     serviceList.value = (await services.list({ per_page: 100 })).data
     servicesState.value = 'ok'
@@ -72,22 +117,40 @@ function toggleService(id: number) {
       <p v-else id="u-email-hint" class="ad-hint">Elle sert à se connecter.</p>
     </div>
 
-    <div class="ad-field" :class="{ 'has-error': errors.role }">
+    <div class="ad-field" :class="{ 'has-error': errors.role || errors.role_id }">
       <label class="ad-label" for="u-role">Rôle</label>
+
       <select
+        v-if="isSuperAdmin && rolesState === 'ok'"
         id="u-role"
-        v-model="form.role"
+        v-model="form.role_id"
         class="ad-select ad-select-full"
-        :disabled="isSelf"
-        :aria-invalid="Boolean(errors.role)"
+        :disabled="roleLocked"
+        :aria-invalid="Boolean(errors.role || errors.role_id)"
         aria-describedby="u-role-hint"
       >
-        <option v-for="role in USER_ROLES" :key="role.id" :value="role.id">{{ role.label }}</option>
+        <option v-for="role in roleChoices" :key="role.id" :value="role.id">
+          {{ role.name }} · {{ roleLevelLabel(role.level) }}{{ role.is_active ? '' : ' (désactivé)' }}
+        </option>
       </select>
-      <p v-if="errors.role" class="ad-error" role="alert">{{ errors.role }}</p>
-      <p id="u-role-hint" class="ad-hint">
-        {{ isSelf ? 'Vous ne pouvez pas changer votre propre rôle.' : roleHint }}
+
+      <input
+        v-else
+        id="u-role"
+        class="ad-input"
+        type="text"
+        readonly
+        :value="isNew ? 'Employé' : (currentRoleName || '—')"
+        aria-describedby="u-role-hint"
+      >
+
+      <p v-if="errors.role || errors.role_id" class="ad-error" role="alert">{{ errors.role || errors.role_id }}</p>
+      <p v-if="isSuperAdmin && rolesState === 'loading'" id="u-role-hint" class="ad-hint">Chargement des rôles…</p>
+      <p v-else-if="isSuperAdmin && rolesState === 'failed'" id="u-role-hint" class="ad-hint">Les rôles ne peuvent pas être chargés pour le moment. Réessayez dans un instant.</p>
+      <p v-else-if="!isSuperAdmin" id="u-role-hint" class="ad-hint">
+        {{ isNew ? 'Les nouveaux comptes sont des employés. Le super administrateur peut leur attribuer un autre rôle ensuite.' : 'Le rôle est attribué par le super administrateur.' }}
       </p>
+      <p v-else id="u-role-hint" class="ad-hint">{{ roleHint }}</p>
     </div>
 
     <div class="ad-field" :class="{ 'has-error': errors.job_title }">

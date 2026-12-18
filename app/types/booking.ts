@@ -14,8 +14,16 @@ export type BookingPayload = {
   promo_code?: string
 }
 
+/**
+ * État du SMS de confirmation, tel que le serveur le donne (proposition à valider avec le back) :
+ * queued = en file d'envoi, sent = remis au fournisseur, failed = échec, skipped = pas envoyé (numéro non mobile, SMS coupé…).
+ */
+export type SmsStatus = 'queued' | 'sent' | 'failed' | 'skipped'
+
 export type BookingResponse = {
   message: string
+  /** Proposition à valider avec le back : le SMS « votre demande est enregistrée » part au moment de la réservation. */
+  sms_status?: SmsStatus | null
   reservation: {
     id: number
     service_id: number

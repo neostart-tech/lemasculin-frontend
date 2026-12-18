@@ -2,6 +2,11 @@ import { SERVICE_CATEGORIES } from '~/types/admin'
 import type {
   AdminClient,
   AdminClientInput,
+  AdminRole,
+  AdminRoleInput,
+  AdminTask,
+  AdminTaskInput,
+  TaskStatus,
   AdminMessage,
   AdminInvoice,
   AdminInvoiceInput,
@@ -65,6 +70,43 @@ import { normalizeMessage, normalizeMessageList, sortMessages } from '~/utils/me
 import type { AdminReview } from '~/types/admin'
 import { normalizeReviewList } from '~/utils/reviews'
 import { normalizeUser, normalizeUserList, sameEmail, validateUserForm } from '~/utils/users'
+import { normalizeRole, normalizeRoleList, roleForApi, validateRoleForm } from '~/utils/roles'
+import { normalizeTask, normalizeTaskList, validateTaskForm } from '~/utils/tasks'
+import { cleanPermissions } from '~/data/permissions'
+import { integrationCategory, integrationFields } from '~/data/integrations'
+import type {
+  AdminIntegration,
+  AdminIntegrationInput,
+  AdminIntegrationPatch,
+  IntegrationFormValues,
+  IntegrationTestInput,
+  IntegrationTestResult
+} from '~/types/admin'
+import {
+  cleanSettings,
+  integrationForApi,
+  integrationToForm,
+  maskSecret,
+  normalizeIntegration,
+  normalizeIntegrationList,
+  normalizeTestResult,
+  sortIntegrations,
+  typedSecrets,
+  validateIntegrationForm
+} from '~/utils/integrations'
+import {
+  readMockIntegrations,
+  readMockRoles,
+  readMockTasks,
+  readMockUsers,
+  roleOfUser,
+  writeMockIntegrations,
+  writeMockRoles,
+  writeMockTasks,
+  writeMockUsers,
+  ROLE_MANAGER_ID,
+  ROLE_STAFF_ID
+} from '~/services/demo-staff'
 import { invoiceLineForApi, invoiceTotal, normalizeInvoice, validateInvoiceForm } from '~/utils/invoices'
 import { DEFAULT_BADGE_SETTINGS, normalizeBadgeSettings, normalizeClient, normalizeClients, samePhone, validateBadgeSettings, validateClientForm, phoneKey } from '~/utils/clients'
 import { cleanAmount, normalizeVisit, normalizeVisits, sumAmounts, validateVisitForm } from '~/utils/visits'
@@ -212,6 +254,40 @@ export type AdminUsersApi = {
   remove(id: number): Promise<void>
 }
 
+export type AdminRolesApi = {
+  /** Tous les rôles (de départ et créés), avec le nombre de comptes qui les ont. */
+  list(): Promise<AdminRole[]>
+  create(input: AdminRoleInput): Promise<AdminRole | null>
+  /** Seulement les champs modifiés. `is_active` active ou désactive le rôle. Le niveau ne change pas après la création. */
+  update(id: number, patch: Partial<Omit<AdminRoleInput, 'level'>>): Promise<AdminRole | null>
+  remove(id: number): Promise<void>
+}
+
+export type TaskScope = 'mine' | 'all'
+
+export type AdminTaskPatch = Partial<AdminTaskInput> & { status?: TaskStatus }
+
+export type AdminTasksApi = {
+  /** `mine` = les tâches de la personne connectée ; `all` = toutes (permission « tasks »). Par défaut : toutes si permis, sinon les siennes. */
+  list(query?: { scope?: TaskScope }): Promise<AdminTask[]>
+  create(input: AdminTaskInput): Promise<AdminTask | null>
+  /** La personne qui a la tâche peut seulement changer son état ; le reste demande la permission « tasks ». */
+  update(id: number, patch: AdminTaskPatch): Promise<AdminTask | null>
+  remove(id: number): Promise<void>
+}
+
+export type AdminIntegrationsApi = {
+  /** Tous les services connectés. Les clés ne sont jamais renvoyées : seulement `secret_hints`. */
+  list(): Promise<AdminIntegration[]>
+  /** Les secrets saisis partent une fois ; le front ne les garde pas. */
+  create(input: AdminIntegrationInput): Promise<AdminIntegration | null>
+  /** Seulement les champs modifiés. Un secret absent ou vide n'est pas modifié. La catégorie et le fournisseur ne changent pas. */
+  update(id: number, patch: AdminIntegrationPatch): Promise<AdminIntegration | null>
+  remove(id: number): Promise<void>
+  /** Teste la connexion avec les valeurs saisies (rien n'est enregistré). Avec `id`, le serveur complète avec les secrets gardés. */
+  test(input: IntegrationTestInput): Promise<IntegrationTestResult>
+}
+
 export type AdminClientsApi = {
   list(query?: ClientListQuery): Promise<Paginated<AdminClient>>
   get(id: number): Promise<AdminClient>
@@ -301,6 +377,11 @@ export type AdminReservationsApi = {
   /** Retourne le rendez-vous créé, ou null si l'API a répondu sans le renvoyer (la création a bien eu lieu). */
   create(input: AdminReservationInput): Promise<AdminReservation | null>
   update(id: number, patch: AdminReservationPatch): Promise<AdminReservation>
+  /**
+   * Renvoie le SMS « votre rendez-vous est enregistré » à la cliente (PROPOSITION : POST /admin/reservations/{id}/notify).
+   * En démonstration, rien n'est envoyé. Renvoie le rendez-vous à jour (état du SMS).
+   */
+  notify(id: number): Promise<AdminReservation>
 }
 
 /** Formats d'image acceptés dans le formulaire. La taille maximale est provisoire (à fixer avec le back). */
@@ -1022,6 +1103,12 @@ function createRealReservationsApi(): AdminReservationsApi {
       const response = await call<unknown>(`/admin/reservations/${id}`, { method: 'PATCH', body: patch })
       // Si l'API répond « OK » sans renvoyer le rendez-vous, on le relit plutôt que d'afficher une valeur périmée.
       return normalizeReservation(response) ?? get(id)
+    },
+
+    async notify(id) {
+      await call<unknown>(`/admin/reservations/${id}/notify`, { method: 'POST' })
+      // Le serveur donne l'état du SMS dans le rendez-vous : on le relit.
+      return get(id)
     }
   }
 }
@@ -1186,6 +1273,15 @@ function createMockReservationsApi(): AdminReservationsApi {
       items[index] = updated
       write(items)
       return toResult(updated)
+    },
+
+    async notify(id) {
+      await pause()
+      const items = read()
+      const found = items[findIndex(items, id)] as DemoReservation
+      assertVisible(found)
+      // Démonstration : aucun SMS n'est réellement envoyé (c'est le serveur qui le fera, avec un fournisseur de SMS).
+      return toResult(found)
     }
   }
 }
@@ -1792,6 +1888,8 @@ function createRealUsersApi(): AdminUsersApi {
           name: input.name.trim(),
           email: input.email.trim(),
           role: input.role,
+          // Seul le super administrateur choisit le rôle ; sans choix, le serveur donne le rôle de départ du niveau.
+          ...(input.role_id !== null && input.role_id !== undefined ? { role_id: input.role_id } : {}),
           job_title: input.job_title.trim() || null,
           service_ids: input.service_ids,
           password: input.password
@@ -1806,6 +1904,7 @@ function createRealUsersApi(): AdminUsersApi {
       if (patch.name !== undefined) body.name = patch.name.trim()
       if (patch.email !== undefined) body.email = patch.email.trim()
       if (patch.role !== undefined) body.role = patch.role
+      if (patch.role_id !== undefined) body.role_id = patch.role_id
       if (patch.job_title !== undefined) body.job_title = patch.job_title.trim() || null
       if (patch.service_ids !== undefined) body.service_ids = patch.service_ids
       if (patch.password) body.password = patch.password
@@ -1825,43 +1924,31 @@ function createRealUsersApi(): AdminUsersApi {
 /* Aucun mot de passe n'est gardé : le navigateur ne retient que le nom, l'adresse et le rôle. */
 /* -------------------------------------------------------------------------- */
 
-const MOCK_USERS_KEY = 'masc-admin-mock-users'
-
-const MOCK_USERS_SEED: AdminUser[] = [
-  { id: 1, name: 'Gérant', email: 'gerant@lemasculin.local', role: 'admin', job_title: '', service_ids: [] },
-  { id: 2, name: 'Employé A', email: 'employee-a@lemasculin.local', role: 'employee', job_title: 'Coiffeur', service_ids: [] },
-  { id: 3, name: 'Employé B', email: 'employee-b@lemasculin.local', role: 'employee', job_title: 'Barbier', service_ids: [] }
-]
-
-/**
- * Les comptes gardés dans le navigateur. Ceux d'une ancienne version peuvent manquer de `job_title` ou de `service_ids` :
- * on les complète, sinon la page Équipe plantait (« Cannot read properties of undefined (reading 'map') »).
- */
-function readMockUsers(): AdminUser[] {
-  return readMock<AdminUser>(MOCK_USERS_KEY, MOCK_USERS_SEED).map(item => ({
-    ...item,
-    job_title: typeof item.job_title === 'string' ? item.job_title : '',
-    service_ids: Array.isArray(item.service_ids) ? item.service_ids : []
-  }))
-}
-
 /** Un membre de l'équipe en démonstration (sert à attribuer une commande ; en vrai, le serveur donne le nom). */
 export function demoStaffMember(staffId: number): AdminUser | null {
   return readMockUsers().find(item => item.id === staffId) ?? null
 }
 
 const LAST_ADMIN_MESSAGE = 'Il doit rester au moins un gérant.'
+const NOT_SUPER_ADMIN_MESSAGE = 'Seul le super administrateur peut choisir ou changer un rôle.'
+
+/** Un compte avec son rôle lu à jour : niveau, nom et état du rôle (un rôle désactivé le dit). */
+function withRole(account: AdminUser, roles = readMockRoles()): AdminUser {
+  const role = roleOfUser(account, roles)
+  return { ...account, role: role.level, role_id: role.id, role_name: role.name, role_active: role.is_active }
+}
 
 function createMockUsersApi(): AdminUsersApi {
   const { user: me } = useAuth()
   const read = () => readMockUsers()
-  const write = (items: AdminUser[]) => writeMock(MOCK_USERS_KEY, items)
+  const write = (items: AdminUser[]) => writeMockUsers(items)
 
   const isMe = (account: AdminUser) => Boolean(me.value) && (account.id === me.value?.id || sameEmail(account.email, me.value?.email ?? ''))
+  const meIsSuper = () => me.value?.is_super_admin === true
 
   function checkFields(input: Partial<AdminUserInput>, isNew: boolean, items: AdminUser[], ignoreId = 0) {
     const errors = validateUserForm(
-      { name: input.name ?? 'Nom', email: input.email ?? 'a@b.co', role: input.role ?? 'employee', job_title: input.job_title ?? '', service_ids: input.service_ids ?? [], password: input.password ?? (isNew ? '' : 'xxxxxxxx') },
+      { name: input.name ?? 'Nom', email: input.email ?? 'a@b.co', role: input.role ?? 'employee', role_id: input.role_id ?? null, job_title: input.job_title ?? '', service_ids: input.service_ids ?? [], password: input.password ?? (isNew ? '' : 'xxxxxxxx') },
       isNew
     )
 
@@ -1877,10 +1964,24 @@ function createMockUsersApi(): AdminUsersApi {
     }
   }
 
+  /** Le rôle voulu par la requête : un rôle choisi (actif) ou, à défaut, le rôle de départ du niveau demandé. */
+  function wantedRole(input: Partial<AdminUserInput>, roles: AdminRole[]): AdminRole | null {
+    if (input.role_id !== undefined && input.role_id !== null) {
+      const role = roles.find(item => item.id === input.role_id)
+      if (!role) throw new AdminApiError('Ce rôle n’existe pas.', 422, { role_id: ['Ce rôle n’existe pas.'] })
+      if (!role.is_active) throw new AdminApiError('Ce rôle est désactivé : réactivez-le avant de l’attribuer.', 422, { role_id: ['Ce rôle est désactivé.'] })
+      return role
+    }
+
+    if (input.role !== undefined) return roles.find(item => item.id === (input.role === 'admin' ? ROLE_MANAGER_ID : ROLE_STAFF_ID)) ?? null
+    return null
+  }
+
   return {
     async list() {
       await pause()
-      return read()
+      const roles = readMockRoles()
+      return read().map(item => withRole(item, roles))
     },
 
     async create(input) {
@@ -1889,60 +1990,358 @@ function createMockUsersApi(): AdminUsersApi {
       const items = read()
       checkFields(input, true, items)
 
+      const roles = readMockRoles()
+      const role = wantedRole(input, roles) ?? roles.find(item => item.id === ROLE_STAFF_ID)!
+
+      // Un gérant ordinaire crée des comptes d'équipe (rôle « Employé ») ; tout autre rôle est réservé au super administrateur.
+      if (role.id !== ROLE_STAFF_ID && !meIsSuper()) throw new AdminApiError(NOT_SUPER_ADMIN_MESSAGE, 403, { role_id: [NOT_SUPER_ADMIN_MESSAGE] })
+
       const created: AdminUser = {
         id: items.reduce((max, item) => Math.max(max, item.id), 0) + 1,
         name: input.name.trim(),
         email: input.email.trim(),
-        role: input.role,
+        role: role.level,
+        role_id: role.id,
         job_title: input.job_title.trim(),
         service_ids: [...new Set(input.service_ids)]
       }
 
       write([...items, created])
-      return created
+      return withRole(created, roles)
     },
 
     async update(id, patch) {
       await pause()
 
       const items = read()
-      const current = items.find(item => item.id === id)
-      if (!current) throw new AdminApiError('Ce compte n’existe pas ou a été supprimé.', 404)
+      const stored = items.find(item => item.id === id)
+      if (!stored) throw new AdminApiError('Ce compte n’existe pas ou a été supprimé.', 404)
 
       checkFields(patch, false, items, id)
 
-      if (patch.role !== undefined && patch.role !== current.role) {
-        if (isMe(current)) throw new AdminApiError('Vous ne pouvez pas changer votre propre rôle.', 422, { role: ['Vous ne pouvez pas changer votre propre rôle.'] })
-        if (current.role === 'admin' && items.filter(item => item.role === 'admin').length <= 1) {
-          throw new AdminApiError(LAST_ADMIN_MESSAGE, 422, { role: [LAST_ADMIN_MESSAGE] })
+      const roles = readMockRoles()
+      const current = withRole(stored, roles)
+      const next = wantedRole(patch, roles)
+
+      if (next && next.id !== current.role_id) {
+        if (!meIsSuper()) throw new AdminApiError(NOT_SUPER_ADMIN_MESSAGE, 403, { role_id: [NOT_SUPER_ADMIN_MESSAGE] })
+        if (isMe(current)) throw new AdminApiError('Vous ne pouvez pas changer votre propre rôle.', 422, { role_id: ['Vous ne pouvez pas changer votre propre rôle.'] })
+        if (current.is_super_admin) throw new AdminApiError('Le rôle du super administrateur ne change pas.', 422, { role_id: ['Le rôle du super administrateur ne change pas.'] })
+        if (current.role === 'admin' && next.level === 'employee' && items.map(item => withRole(item, roles)).filter(item => item.role === 'admin').length <= 1) {
+          throw new AdminApiError(LAST_ADMIN_MESSAGE, 422, { role_id: [LAST_ADMIN_MESSAGE] })
         }
       }
 
       const updated: AdminUser = {
-        ...current,
-        name: patch.name !== undefined ? patch.name.trim() : current.name,
-        email: patch.email !== undefined ? patch.email.trim() : current.email,
-        role: patch.role ?? current.role,
-        job_title: patch.job_title !== undefined ? patch.job_title.trim() : current.job_title,
-        service_ids: patch.service_ids !== undefined ? [...new Set(patch.service_ids)] : current.service_ids
+        ...stored,
+        name: patch.name !== undefined ? patch.name.trim() : stored.name,
+        email: patch.email !== undefined ? patch.email.trim() : stored.email,
+        role: next?.level ?? stored.role,
+        role_id: next?.id ?? stored.role_id,
+        job_title: patch.job_title !== undefined ? patch.job_title.trim() : stored.job_title,
+        service_ids: patch.service_ids !== undefined ? [...new Set(patch.service_ids)] : stored.service_ids
       }
 
       write(items.map(item => (item.id === id ? updated : item)))
-      return updated
+      return withRole(updated, roles)
     },
 
     async remove(id) {
       await pause()
 
       const items = read()
-      const current = items.find(item => item.id === id)
-      if (!current) throw new AdminApiError('Ce compte n’existe pas ou a été supprimé.', 404)
+      const roles = readMockRoles()
+      const stored = items.find(item => item.id === id)
+      if (!stored) throw new AdminApiError('Ce compte n’existe pas ou a été supprimé.', 404)
+
+      const current = withRole(stored, roles)
+      if (current.is_super_admin) throw new AdminApiError('Le super administrateur ne peut pas être supprimé.', 422)
       if (isMe(current)) throw new AdminApiError('Vous ne pouvez pas supprimer votre propre compte.', 422)
-      if (current.role === 'admin' && items.filter(item => item.role === 'admin').length <= 1) {
+      if (current.role === 'admin' && items.map(item => withRole(item, roles)).filter(item => item.role === 'admin').length <= 1) {
         throw new AdminApiError(LAST_ADMIN_MESSAGE, 422)
       }
 
       write(items.filter(item => item.id !== id))
+      // Les tâches de cette personne n'ont plus de responsable : en démonstration, elles disparaissent avec le compte.
+      writeMockTasks(readMockTasks().filter(task => task.assignee_id !== id))
+    }
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Rôles : version réelle (routes /admin/roles, PROPOSITION à valider avec le back). Super administrateur seulement (403 sinon). */
+/* -------------------------------------------------------------------------- */
+
+function createRealRolesApi(): AdminRolesApi {
+  const call = createCaller()
+
+  return {
+    async list() {
+      const payload = await call<unknown>('/admin/roles', { method: 'GET' })
+      return normalizeRoleList(payload) ?? unreadable()
+    },
+
+    async create(input) {
+      const payload = await call<unknown>('/admin/roles', { method: 'POST', body: roleForApi(input) })
+      return normalizeRole(payload)
+    },
+
+    async update(id, patch) {
+      const body: Record<string, unknown> = {}
+      if (patch.name !== undefined) body.name = patch.name.trim()
+      if (patch.description !== undefined) body.description = patch.description.trim()
+      if (patch.permissions !== undefined) body.permissions = patch.permissions
+      if (patch.is_active !== undefined) body.is_active = patch.is_active
+
+      const payload = await call<unknown>(`/admin/roles/${id}`, { method: 'PATCH', body })
+      return normalizeRole(payload)
+    },
+
+    async remove(id) {
+      await call<unknown>(`/admin/roles/${id}`, { method: 'DELETE' })
+    }
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Rôles : version démonstration (navigateur, aucune API).                    */
+/* -------------------------------------------------------------------------- */
+
+function createMockRolesApi(): AdminRolesApi {
+  const { user: me } = useAuth()
+  const meIsSuper = () => me.value?.is_super_admin === true
+
+  function requireSuper() {
+    if (!meIsSuper()) throw new AdminApiError('Seul le super administrateur gère les rôles.', 403)
+  }
+
+  /** Les rôles avec le nombre de comptes qui les ont (calculé comme le ferait le serveur). */
+  function readAll(): AdminRole[] {
+    const roles = readMockRoles()
+    const users = readMockUsers()
+    return roles.map(role => ({ ...role, users_count: users.filter(account => roleOfUser(account, roles).id === role.id).length }))
+  }
+
+  function check(values: AdminRoleInput, roles: AdminRole[], ignoreId = 0) {
+    const errors = validateRoleForm(values, roles.filter(role => role.id !== ignoreId).map(role => role.name))
+    const fieldErrors: Record<string, string[]> = {}
+    for (const [key, message] of Object.entries(errors)) if (message) fieldErrors[key] = [message]
+    if (Object.keys(fieldErrors).length > 0) throw new AdminApiError('Vérifiez les champs signalés.', 422, fieldErrors)
+  }
+
+  return {
+    async list() {
+      await pause()
+      requireSuper()
+      return readAll()
+    },
+
+    async create(input) {
+      await pause()
+      requireSuper()
+
+      const roles = readAll()
+      check(input, roles)
+
+      const created: AdminRole = {
+        id: roles.reduce((max, item) => Math.max(max, item.id), ROLE_STAFF_ID) + 1,
+        name: input.name.trim(),
+        description: input.description.trim(),
+        level: input.level,
+        permissions: cleanPermissions(input.permissions, input.level),
+        is_active: input.is_active,
+        is_system: false,
+        users_count: 0
+      }
+
+      writeMockRoles([...roles, created])
+      return created
+    },
+
+    async update(id, patch) {
+      await pause()
+      requireSuper()
+
+      const roles = readAll()
+      const current = roles.find(role => role.id === id)
+      if (!current) throw new AdminApiError('Ce rôle n’existe pas ou a été supprimé.', 404)
+      if (current.is_system) throw new AdminApiError('Les rôles de départ (Gérant, Employé) ne se modifient pas.', 422)
+
+      const merged: AdminRoleInput = {
+        name: patch.name ?? current.name,
+        description: patch.description ?? current.description,
+        level: current.level,
+        permissions: patch.permissions ?? current.permissions,
+        is_active: patch.is_active ?? current.is_active
+      }
+      check(merged, roles, id)
+
+      const updated: AdminRole = { ...current, ...merged, name: merged.name.trim(), description: merged.description.trim(), permissions: cleanPermissions(merged.permissions, current.level) }
+      writeMockRoles(roles.map(role => (role.id === id ? updated : role)))
+      return updated
+    },
+
+    async remove(id) {
+      await pause()
+      requireSuper()
+
+      const roles = readAll()
+      const current = roles.find(role => role.id === id)
+      if (!current) throw new AdminApiError('Ce rôle n’existe pas ou a été supprimé.', 404)
+      if (current.is_system) throw new AdminApiError('Les rôles de départ (Gérant, Employé) ne se suppriment pas.', 422)
+      if (current.users_count > 0) {
+        const count = current.users_count
+        throw new AdminApiError(`Ce rôle est attribué à ${count} compte${count > 1 ? 's' : ''}. Changez leur rôle avant de le supprimer.`, 422)
+      }
+
+      writeMockRoles(roles.filter(role => role.id !== id))
+    }
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Tâches : version réelle (routes /admin/tasks, PROPOSITION à valider avec le back). */
+/* -------------------------------------------------------------------------- */
+
+function createRealTasksApi(): AdminTasksApi {
+  const call = createCaller()
+
+  return {
+    async list(query = {}) {
+      const payload = await call<unknown>('/admin/tasks', { method: 'GET', query: { ...(query.scope ? { scope: query.scope } : {}), per_page: 100 } })
+      return normalizeTaskList(payload) ?? unreadable()
+    },
+
+    async create(input) {
+      const payload = await call<unknown>('/admin/tasks', {
+        method: 'POST',
+        body: { title: input.title.trim(), description: input.description.trim() || null, assignee_id: input.assignee_id, due_date: input.due_date || null }
+      })
+      return normalizeTask(payload)
+    },
+
+    async update(id, patch) {
+      const body: Record<string, unknown> = {}
+      if (patch.title !== undefined) body.title = patch.title.trim()
+      if (patch.description !== undefined) body.description = patch.description.trim() || null
+      if (patch.assignee_id !== undefined) body.assignee_id = patch.assignee_id
+      if (patch.due_date !== undefined) body.due_date = patch.due_date || null
+      if (patch.status !== undefined) body.status = patch.status
+
+      const payload = await call<unknown>(`/admin/tasks/${id}`, { method: 'PATCH', body })
+      return normalizeTask(payload)
+    },
+
+    async remove(id) {
+      await call<unknown>(`/admin/tasks/${id}`, { method: 'DELETE' })
+    }
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Tâches : version démonstration (navigateur, aucune API).                   */
+/* -------------------------------------------------------------------------- */
+
+function createMockTasksApi(): AdminTasksApi {
+  const { user: me, can } = useAuth()
+
+  function requireManage() {
+    if (!can('tasks')) throw new AdminApiError('Vous n’avez pas la permission de gérer les tâches.', 403)
+  }
+
+  function assignee(id: number | undefined): AdminUser {
+    const account = readMockUsers().find(item => item.id === id)
+    if (!account) throw new AdminApiError('Cette personne n’existe pas.', 422, { assignee_id: ['Cette personne n’existe pas.'] })
+    return account
+  }
+
+  function check(input: { title: string; description: string; assignee_id: number | null; due_date: string }) {
+    const errors = validateTaskForm(input)
+    const fieldErrors: Record<string, string[]> = {}
+    for (const [key, message] of Object.entries(errors)) if (message) fieldErrors[key] = [message]
+    if (Object.keys(fieldErrors).length > 0) throw new AdminApiError('Vérifiez les champs signalés.', 422, fieldErrors)
+  }
+
+  return {
+    async list(query = {}) {
+      await pause()
+
+      const scope = query.scope ?? (can('tasks') ? 'all' : 'mine')
+      if (scope === 'all') requireManage()
+
+      const all = readMockTasks()
+      return scope === 'mine' ? all.filter(task => task.assignee_id === me.value?.id) : all
+    },
+
+    async create(input) {
+      await pause()
+      requireManage()
+      check(input)
+
+      const person = assignee(input.assignee_id)
+      const items = readMockTasks()
+      const created: AdminTask = {
+        id: items.reduce((max, item) => Math.max(max, item.id), 0) + 1,
+        title: input.title.trim(),
+        description: input.description.trim(),
+        assignee_id: person.id,
+        assignee_name: person.name,
+        due_date: input.due_date,
+        status: 'todo',
+        created_by_name: me.value?.name ?? '',
+        created_at: new Date().toISOString(),
+        completed_at: null
+      }
+
+      writeMockTasks([...items, created])
+      return created
+    },
+
+    async update(id, patch) {
+      await pause()
+
+      const items = readMockTasks()
+      const current = items.find(task => task.id === id)
+      if (!current) throw new AdminApiError('Cette tâche n’existe pas ou a été supprimée.', 404)
+
+      // Sans la permission « tasks », on ne change que l'état de SA tâche.
+      const onlyStatus = Object.keys(patch).every(key => key === 'status')
+      if (!can('tasks') && !(onlyStatus && current.assignee_id === me.value?.id)) {
+        throw new AdminApiError('Vous n’avez pas la permission de modifier cette tâche.', 403)
+      }
+
+      const merged = {
+        title: patch.title ?? current.title,
+        description: patch.description ?? current.description,
+        assignee_id: patch.assignee_id ?? current.assignee_id,
+        due_date: patch.due_date ?? current.due_date
+      }
+      check(merged)
+
+      const person = patch.assignee_id !== undefined && patch.assignee_id !== current.assignee_id ? assignee(patch.assignee_id) : null
+      const status = patch.status ?? current.status
+      const updated: AdminTask = {
+        ...current,
+        title: merged.title.trim(),
+        description: merged.description.trim(),
+        assignee_id: person?.id ?? current.assignee_id,
+        assignee_name: person?.name ?? current.assignee_name,
+        due_date: merged.due_date,
+        status,
+        completed_at: status === 'done' ? current.completed_at ?? new Date().toISOString() : null
+      }
+
+      writeMockTasks(items.map(task => (task.id === id ? updated : task)))
+      return updated
+    },
+
+    async remove(id) {
+      await pause()
+      requireManage()
+
+      const items = readMockTasks()
+      if (!items.some(task => task.id === id)) throw new AdminApiError('Cette tâche n’existe pas ou a été supprimée.', 404)
+      writeMockTasks(items.filter(task => task.id !== id))
     }
   }
 }
@@ -3065,6 +3464,210 @@ function createMockInvoicesApi(): AdminInvoicesApi {
   }
 }
 
+/* -------------------------------------------------------------------------- */
+/* Services connectés : version réelle (routes /admin/integrations, PROPOSITION à valider avec le back). */
+/* -------------------------------------------------------------------------- */
+
+function createRealIntegrationsApi(): AdminIntegrationsApi {
+  const call = createCaller()
+
+  return {
+    async list() {
+      const payload = await call<unknown>('/admin/integrations', { method: 'GET' })
+      return normalizeIntegrationList(payload) ?? unreadable()
+    },
+
+    async create(input) {
+      const payload = await call<unknown>('/admin/integrations', { method: 'POST', body: integrationForApi(input) })
+      return normalizeIntegration(payload)
+    },
+
+    async update(id, patch) {
+      const body: Record<string, unknown> = {}
+      if (patch.name !== undefined) body.name = patch.name.trim()
+      if (patch.description !== undefined) body.description = patch.description.trim() || null
+      if (patch.environment !== undefined) body.environment = patch.environment
+      if (patch.is_active !== undefined) body.is_active = patch.is_active
+      if (patch.notes !== undefined) body.notes = patch.notes.trim() || null
+      if (patch.settings !== undefined) body.settings = patch.settings
+      // Un secret vide n'est jamais envoyé : le serveur garde celui qu'il a.
+      if (patch.secrets !== undefined && Object.keys(patch.secrets).length > 0) body.secrets = patch.secrets
+
+      const payload = await call<unknown>(`/admin/integrations/${id}`, { method: 'PATCH', body })
+      return normalizeIntegration(payload)
+    },
+
+    async remove(id) {
+      await call<unknown>(`/admin/integrations/${id}`, { method: 'DELETE' })
+    },
+
+    async test(input) {
+      const payload = await call<unknown>('/admin/integrations/test', { method: 'POST', body: input })
+      return normalizeTestResult(payload)
+    }
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Services connectés : version démonstration (navigateur, aucune API).       */
+/* Aucune clé n'est gardée : seulement « •••• » et les 4 derniers caractères. */
+/* -------------------------------------------------------------------------- */
+
+function createMockIntegrationsApi(): AdminIntegrationsApi {
+  const { user: me } = useAuth()
+
+  function requireSuper() {
+    if (me.value?.is_super_admin !== true) throw new AdminApiError('Seul le super administrateur gère les services connectés.', 403)
+  }
+
+  function check(values: IntegrationFormValues, hints: Record<string, string | null>) {
+    const errors = validateIntegrationForm(values, hints)
+    const fieldErrors: Record<string, string[]> = {}
+    for (const [key, message] of Object.entries(errors)) if (message) fieldErrors[key] = [message]
+    if (Object.keys(fieldErrors).length > 0) throw new AdminApiError('Vérifiez les champs signalés.', 422, fieldErrors)
+  }
+
+  /** Un seul service actif par catégorie : le serveur ne doit pas deviner lequel utiliser. */
+  function ensureSingleActive(items: AdminIntegration[], category: AdminIntegration['category'], id: number) {
+    const other = items.find(item => item.category === category && item.is_active && item.id !== id)
+    if (!other) return
+
+    const label = integrationCategory(category)?.label ?? category
+    throw new AdminApiError('Vérifiez les champs signalés.', 422, {
+      is_active: [`Un autre service est déjà actif dans la catégorie « ${label} » (« ${other.name} »). Désactivez-le d’abord.`]
+    })
+  }
+
+  function hintsAfter(current: Record<string, string | null>, values: IntegrationFormValues): Record<string, string | null> {
+    const typed = typedSecrets(values)
+    const hints: Record<string, string | null> = {}
+
+    for (const spec of integrationFields(values.category)) {
+      if (!spec.secret) continue
+      hints[spec.key] = typed[spec.key] ? maskSecret(typed[spec.key]!) : (current[spec.key] ?? null)
+    }
+
+    return hints
+  }
+
+  return {
+    async list() {
+      await pause()
+      requireSuper()
+      return sortIntegrations(readMockIntegrations())
+    },
+
+    async create(input) {
+      await pause()
+      requireSuper()
+
+      const items = readMockIntegrations()
+      check(input, {})
+      if (input.is_active) ensureSingleActive(items, input.category, 0)
+
+      const created: AdminIntegration = {
+        id: items.reduce((max, item) => Math.max(max, item.id), 0) + 1,
+        category: input.category,
+        provider: input.provider,
+        name: input.name.trim(),
+        description: input.description.trim(),
+        environment: input.environment,
+        is_active: input.is_active,
+        notes: input.notes.trim(),
+        settings: cleanSettings(input),
+        secret_hints: hintsAfter({}, input),
+        last_check_at: null,
+        last_check_status: 'untested',
+        last_check_message: ''
+      }
+
+      writeMockIntegrations([...items, created])
+      return created
+    },
+
+    async update(id, patch) {
+      await pause()
+      requireSuper()
+
+      const items = readMockIntegrations()
+      const current = items.find(item => item.id === id)
+      if (!current) throw new AdminApiError('Ce service n’existe pas ou a été supprimé.', 404)
+
+      const values: IntegrationFormValues = {
+        ...integrationToForm(current),
+        ...(patch.name !== undefined ? { name: patch.name } : {}),
+        ...(patch.description !== undefined ? { description: patch.description } : {}),
+        ...(patch.environment !== undefined ? { environment: patch.environment } : {}),
+        ...(patch.is_active !== undefined ? { is_active: patch.is_active } : {}),
+        ...(patch.notes !== undefined ? { notes: patch.notes } : {}),
+        settings: { ...current.settings, ...(patch.settings ?? {}) },
+        secrets: patch.secrets ?? {}
+      }
+
+      check(values, current.secret_hints)
+      if (values.is_active && !current.is_active) ensureSingleActive(items, current.category, id)
+
+      const changedAccess = patch.environment !== undefined || patch.settings !== undefined || Object.keys(typedSecrets(values)).length > 0
+      const updated: AdminIntegration = {
+        ...current,
+        name: values.name.trim(),
+        description: values.description.trim(),
+        environment: values.environment,
+        is_active: values.is_active,
+        notes: values.notes.trim(),
+        settings: cleanSettings(values),
+        secret_hints: hintsAfter(current.secret_hints, values),
+        // Une clé, un réglage ou un environnement modifié rend l'ancien test caduc.
+        ...(changedAccess ? { last_check_at: null, last_check_status: 'untested' as const, last_check_message: '' } : {})
+      }
+
+      writeMockIntegrations(items.map(item => (item.id === id ? updated : item)))
+      return updated
+    },
+
+    async remove(id) {
+      await pause()
+      requireSuper()
+
+      const items = readMockIntegrations()
+      if (!items.some(item => item.id === id)) throw new AdminApiError('Ce service n’existe pas ou a été supprimé.', 404)
+      writeMockIntegrations(items.filter(item => item.id !== id))
+    },
+
+    async test(input) {
+      await pause(300)
+      requireSuper()
+
+      const stored = input.id ? readMockIntegrations().find(item => item.id === input.id) : undefined
+      if (input.id && !stored) throw new AdminApiError('Ce service n’existe pas ou a été supprimé.', 404)
+
+      // Les champs doivent être complets (comme le ferait le serveur avant d'appeler le fournisseur).
+      check(
+        {
+          category: input.category,
+          provider: input.provider,
+          name: stored?.name ?? 'Service',
+          description: '',
+          environment: input.environment,
+          is_active: true,
+          notes: '',
+          settings: input.settings,
+          secrets: input.secrets
+        },
+        stored?.secret_hints ?? {}
+      )
+
+      // Rien n'est envoyé au fournisseur : ce n'est ni un succès ni un échec, et l'état du service ne change pas.
+      return {
+        ok: false,
+        demo: true,
+        checked_at: null,
+        message: 'Démonstration : aucune connexion réelle n’a été testée.'
+      }
+    }
+  }
+}
+
 export function useAdminApi() {
   const config = useRuntimeConfig()
 
@@ -3080,6 +3683,9 @@ export function useAdminApi() {
     reviews: config.public.adminMock ? createMockReviewsApi() : createRealReviewsApi(),
     messages: config.public.adminMock ? createMockMessagesApi() : createRealMessagesApi(),
     users: config.public.adminMock ? createMockUsersApi() : createRealUsersApi(),
+    roles: config.public.adminMock ? createMockRolesApi() : createRealRolesApi(),
+    tasks: config.public.adminMock ? createMockTasksApi() : createRealTasksApi(),
+    integrations: config.public.adminMock ? createMockIntegrationsApi() : createRealIntegrationsApi(),
     clients: config.public.adminMock ? createMockClientsApi() : createRealClientsApi(),
     visits: config.public.adminMock ? createMockVisitsApi() : createRealVisitsApi(),
     packages: config.public.adminMock ? createMockPackagesApi() : createRealPackagesApi(),

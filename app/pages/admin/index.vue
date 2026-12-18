@@ -3,13 +3,14 @@ import { useAdminApi } from '~/services/admin-api'
 import { useAdminOrdersApi } from '~/services/order-api'
 import type { AdminMessage, AdminProduct, AdminReservation } from '~/types/admin'
 import { formatMessageDate, messageSnippet, unreadMessageCount } from '~/utils/messages'
+import { isOverdue, openTaskCount } from '~/utils/tasks'
 import { readSeenReviewId } from '~/composables/useReviewsSeen'
 
 definePageMeta({ layout: 'admin' })
 useSeoMeta({ title: 'Tableau de bord' })
 
-const { products, reservations, reviews, articles, messages } = useAdminApi()
-const { user } = useAuth()
+const { products, reservations, reviews, articles, messages, tasks } = useAdminApi()
+const { user, can } = useAuth()
 const { list: listOrders } = useAdminOrdersApi()
 
 const items = ref<AdminProduct[]>([])
@@ -135,16 +136,45 @@ async function loadMessages() {
   }
 }
 
-onMounted(() => {
-  void loadReservations()
-  void loadProducts()
-  void loadOrders()
-  if (isAdmin.value) {
-    void loadReviews()
-    void loadArticles()
-    void loadMessages()
+// Chaque bloc ne se charge que si le rôle donne la permission (le menu masque déjà le reste ; le serveur refuse de toute façon).
+const showAppointments = computed(() => can('appointments'))
+const showShop = computed(() => can('orders') || can('products'))
+const showMessages = computed(() => isAdmin.value && can('messages'))
+const showReviews = computed(() => isAdmin.value && can('reviews'))
+const showArticles = computed(() => isAdmin.value && can('articles'))
+
+// Tâches : celles de la personne connectée, toujours.
+const openTasks = ref(0)
+const lateTasks = ref(0)
+const loadingTasks = ref(true)
+const tasksError = ref(false)
+
+async function loadTasks() {
+  try {
+    const list = await tasks.list({ scope: 'mine' })
+    openTasks.value = openTaskCount(list)
+    lateTasks.value = list.filter(task => isOverdue(task)).length
+  } catch {
+    tasksError.value = true
+  } finally {
+    loadingTasks.value = false
   }
+}
+
+onMounted(() => {
+  void loadTasks()
+  if (showAppointments.value) void loadReservations()
+  else loadingReservations.value = false
+  if (can('products')) void loadProducts()
+  else loading.value = false
+  if (can('orders')) void loadOrders()
+  else loadingOrders.value = false
+  if (showReviews.value) void loadReviews()
   else loadingReviews.value = false
+  if (showArticles.value) void loadArticles()
+  else loadingArticles.value = false
+  if (showMessages.value) void loadMessages()
+  else loadingMessages.value = false
 })
 </script>
 
@@ -156,35 +186,41 @@ onMounted(() => {
         <h1 class="ad-title">Ce qu’il y a <em>à faire.</em></h1>
         <p class="ad-lead">Les demandes à traiter, la journée et la boutique.</p>
       </div>
-      <NuxtLink :to="adminPath('/rendez-vous/nouveau')" class="ad-btn ad-btn-primary" title="Pour un client qui appelle, écrit sur WhatsApp ou passe au salon">
+      <NuxtLink v-if="showAppointments" :to="adminPath('/rendez-vous/nouveau')" class="ad-btn ad-btn-primary" title="Pour un client qui appelle, écrit sur WhatsApp ou passe au salon">
         <AdminIcon name="plus" :size="18" />
         Ajouter un rendez-vous
       </NuxtLink>
     </header>
 
-    <p v-if="reservationsError" class="ad-alert ad-alert-error" role="alert">{{ reservationsError }}</p>
+    <p v-if="showAppointments && reservationsError" class="ad-alert ad-alert-error" role="alert">{{ reservationsError }}</p>
 
-    <section aria-label="Rendez-vous" class="ad-stats">
-      <NuxtLink :to="adminPath('/rendez-vous?statut=pending&periode=all')" class="ad-card ad-stat" :class="{ 'is-alert': pendingCount > 0 }">
+    <section aria-label="Rendez-vous et tâches" class="ad-stats">
+      <NuxtLink :to="adminPath('/taches')" class="ad-card ad-stat" :class="{ 'is-alert': lateTasks > 0 }">
+        <span class="ad-stat-label">Mes tâches</span>
+        <span class="ad-stat-value">{{ loadingTasks ? '…' : tasksError ? '—' : openTasks }}</span>
+        <span class="ad-stat-note">{{ tasksError ? 'Chiffre indisponible' : lateTasks > 0 ? `${lateTasks} en retard` : openTasks > 0 ? 'À faire' : 'Rien à faire' }}</span>
+      </NuxtLink>
+
+      <NuxtLink v-if="showAppointments" :to="adminPath('/rendez-vous?statut=pending&periode=all')" class="ad-card ad-stat" :class="{ 'is-alert': pendingCount > 0 }">
         <span class="ad-stat-label">{{ isAdmin ? 'Demandes à traiter' : 'Demandes à traiter aujourd’hui' }}</span>
         <span class="ad-stat-value">{{ loadingReservations ? '…' : reservationsError ? '—' : pendingCount }}</span>
         <span class="ad-stat-note">{{ reservationsError ? 'Chiffre indisponible' : pendingCount > 0 ? 'Cliquez pour répondre' : 'Rien en attente' }}</span>
       </NuxtLink>
 
-      <NuxtLink :to="adminPath('/rendez-vous?periode=today')" class="ad-card ad-stat">
+      <NuxtLink v-if="showAppointments" :to="adminPath('/rendez-vous?periode=today')" class="ad-card ad-stat">
         <span class="ad-stat-label">Rendez-vous aujourd’hui</span>
         <span class="ad-stat-value">{{ loadingReservations ? '…' : reservationsError ? '—' : todayActive.length }}</span>
         <span class="ad-stat-note">{{ reservationsError ? 'Chiffre indisponible' : 'Confirmés ou en attente' }}</span>
       </NuxtLink>
 
-      <NuxtLink v-if="isAdmin" :to="adminPath('/messages')" class="ad-card ad-stat" :class="{ 'is-alert': newMessages > 0 }">
+      <NuxtLink v-if="showMessages" :to="adminPath('/messages')" class="ad-card ad-stat" :class="{ 'is-alert': newMessages > 0 }">
         <span class="ad-stat-label">Messages à lire</span>
         <span class="ad-stat-value">{{ loadingMessages ? '…' : messagesError ? '—' : newMessages }}</span>
         <span class="ad-stat-note">{{ messagesError ? 'Chiffre indisponible' : newMessages > 0 ? 'Cliquez pour lire' : 'Rien de nouveau' }}</span>
       </NuxtLink>
     </section>
 
-    <section v-if="isAdmin && !loadingMessages && !messagesError" class="ad-card ad-card-pad" aria-labelledby="ad-msgs-title">
+    <section v-if="showMessages && !loadingMessages && !messagesError" class="ad-card ad-card-pad" aria-labelledby="ad-msgs-title">
       <h2 id="ad-msgs-title" class="ad-card-title">
         Derniers messages
         <span v-if="newMessages > 0" class="ad-tag ad-tag-inline">{{ newMessages }} nouveau{{ newMessages > 1 ? 'x' : '' }}</span>
@@ -205,7 +241,7 @@ onMounted(() => {
       <NuxtLink :to="adminPath('/messages')" class="ad-hint">Voir tous les messages</NuxtLink>
     </section>
 
-    <section v-if="!loadingReservations && !reservationsError" class="ad-card ad-card-pad ad-dayplan" aria-labelledby="ad-today-title">
+    <section v-if="showAppointments && !loadingReservations && !reservationsError" class="ad-card ad-card-pad ad-dayplan" aria-labelledby="ad-today-title">
       <h2 id="ad-today-title" class="ad-card-title">Aujourd’hui</h2>
       <p v-if="!todayActive.length" class="ad-hint">Aucun rendez-vous prévu aujourd’hui.</p>
       <ul v-else class="ad-todo">
@@ -229,45 +265,45 @@ onMounted(() => {
 
     <p v-if="errorMessage" class="ad-alert ad-alert-error" role="alert">{{ errorMessage }}</p>
 
-    <h2 class="ad-section-title">Boutique</h2>
+    <h2 v-if="showShop" class="ad-section-title">Boutique</h2>
 
-    <section aria-label="Boutique" class="ad-stats">
-      <NuxtLink :to="adminPath('/commandes?statut=paid')" class="ad-card ad-stat" :class="{ 'is-alert': paidOrders > 0 }">
+    <section v-if="showShop" aria-label="Boutique" class="ad-stats">
+      <NuxtLink v-if="can('orders')" :to="adminPath('/commandes?statut=paid')" class="ad-card ad-stat" :class="{ 'is-alert': paidOrders > 0 }">
         <span class="ad-stat-label">Commandes à préparer</span>
         <span class="ad-stat-value">{{ loadingOrders ? '…' : ordersError ? '—' : paidOrders }}</span>
         <span class="ad-stat-note">{{ ordersError ? 'Chiffre indisponible' : isAdmin && unassignedOrders > 0 ? `${unassignedOrders} à attribuer à l’équipe` : paidOrders > 0 ? 'Payées par les clients' : 'Rien en attente' }}</span>
       </NuxtLink>
 
-      <NuxtLink :to="adminPath('/produits?disponibilite=visible')" class="ad-card ad-stat">
+      <NuxtLink v-if="can('products')" :to="adminPath('/produits?disponibilite=visible')" class="ad-card ad-stat">
         <span class="ad-stat-label">Produits affichés</span>
         <span class="ad-stat-value">{{ loading ? '…' : visible }}</span>
         <span class="ad-stat-note">Affichés sur le site</span>
       </NuxtLink>
 
-      <NuxtLink :to="adminPath('/produits?disponibilite=out')" class="ad-card ad-stat" :class="{ 'is-alert': outOfStock > 0 }">
+      <NuxtLink v-if="can('products')" :to="adminPath('/produits?disponibilite=out')" class="ad-card ad-stat" :class="{ 'is-alert': outOfStock > 0 }">
         <span class="ad-stat-label">En rupture</span>
         <span class="ad-stat-value">{{ loading ? '…' : outOfStock }}</span>
         <span class="ad-stat-note">Affichés mais sans stock</span>
       </NuxtLink>
 
-      <NuxtLink :to="adminPath('/produits?disponibilite=hidden')" class="ad-card ad-stat">
+      <NuxtLink v-if="can('products')" :to="adminPath('/produits?disponibilite=hidden')" class="ad-card ad-stat">
         <span class="ad-stat-label">Produits masqués</span>
         <span class="ad-stat-value">{{ loading ? '…' : hidden }}</span>
         <span class="ad-stat-note">Absents du site</span>
       </NuxtLink>
     </section>
 
-    <template v-if="isAdmin">
+    <template v-if="showArticles || showReviews">
       <h2 class="ad-section-title">Contenu du site</h2>
 
       <section aria-label="Contenu du site" class="ad-stats">
-        <NuxtLink :to="adminPath('/conseils')" class="ad-card ad-stat">
+        <NuxtLink v-if="showArticles" :to="adminPath('/conseils')" class="ad-card ad-stat">
           <span class="ad-stat-label">Journal</span>
           <span class="ad-stat-value">{{ loadingArticles ? '…' : articlesError ? '—' : articleTotal }}</span>
           <span class="ad-stat-note">{{ articlesError ? 'Chiffre indisponible' : articleDrafts > 0 ? `${articleDrafts} brouillon${articleDrafts > 1 ? 's' : ''} à publier` : articleTotal > 0 ? 'Tout est publié' : 'Aucun article' }}</span>
         </NuxtLink>
 
-        <NuxtLink :to="adminPath('/avis')" class="ad-card ad-stat" :class="{ 'is-alert': newReviews > 0 }">
+        <NuxtLink v-if="showReviews" :to="adminPath('/avis')" class="ad-card ad-stat" :class="{ 'is-alert': newReviews > 0 }">
           <span class="ad-stat-label">Avis sur le site</span>
           <span class="ad-stat-value">{{ loadingReviews ? '…' : reviewsError ? '—' : reviewTotal }}</span>
           <span class="ad-stat-note">{{ reviewsError ? 'Chiffre indisponible' : newReviews > 0 ? `${newReviews} nouveau${newReviews > 1 ? 'x' : ''} à relire` : reviewTotal > 0 ? 'Rien de nouveau' : 'Aucun avis pour l’instant' }}</span>

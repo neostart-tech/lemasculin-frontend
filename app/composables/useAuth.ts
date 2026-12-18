@@ -1,7 +1,10 @@
 import { AccountApiError, demoUserFromToken, isDemoToken, useAccountPublicApi } from '~/services/account-api'
+import { cleanPermissions, defaultPermissions, isSuperOnlyPermission } from '~/data/permissions'
+import { findMockUserByEmail, findMockUserById, mockAccessOf } from '~/services/demo-staff'
 import type { LoginIdentifier } from '~/types/account'
+import type { PermissionKey } from '~/types/admin'
 import type { AccessibleSalon } from '~/types/salon'
-import { findMockStaff, MOCK_STAFF_DIRECTION, mockStaffByRole } from '~/utils/mockStaff'
+import { findMockStaff, MOCK_STAFF_ACCOUNTS, MOCK_STAFF_DIRECTION, MOCK_STAFF_PASSWORD, mockStaffByRole } from '~/utils/mockStaff'
 import type { MockStaffAccount } from '~/utils/mockStaff'
 
 export type AuthUser = {
@@ -13,6 +16,17 @@ export type AuthUser = {
   phone?: string
   /** Salons auxquels ce compte d'équipe a accès. Plusieurs = l'écran « Quel salon ouvrir ? » s'affiche après la connexion. */
   salons?: AccessibleSalon[]
+  /**
+   * Parties de l'administration autorisées (clés de permission : « appointments », « orders »…). Donné par le serveur dans /auth/me.
+   * Absent = le serveur ne les donne pas encore : on retombe sur les permissions de départ du niveau (gérant ou équipe).
+   */
+  permissions?: string[]
+  /** Nom du rôle attribué (« Gérant », « Comptable »…), pour l'affichage. */
+  role_name?: string
+  /** Faux = le rôle de ce compte est désactivé : accès suspendu (le serveur répond 403). */
+  role_active?: boolean
+  /** Vrai = super administrateur : le seul à gérer les rôles. */
+  is_super_admin?: boolean
 }
 
 type LoginResponse = {
@@ -29,20 +43,55 @@ const SALON_KEY = 'lemasculin-active-salon'
 const MOCK_TOKEN_ADMIN = 'mock-session'
 const MOCK_TOKEN_EMPLOYEE = 'mock-session-employee'
 const MOCK_TOKEN_DIRECTION = 'mock-session-direction'
-const isMockStaffToken = (value: string | null | undefined) => value === MOCK_TOKEN_ADMIN || value === MOCK_TOKEN_EMPLOYEE || value === MOCK_TOKEN_DIRECTION
+const MOCK_TOKEN_SUPER = 'mock-session-super'
+/** Autres comptes de la liste de l'équipe (créés dans l'admin) : « mock-session-user-<id> ». */
+const MOCK_TOKEN_USER_PREFIX = 'mock-session-user-'
+const isMockStaffToken = (value: string | null | undefined) =>
+  value === MOCK_TOKEN_ADMIN || value === MOCK_TOKEN_EMPLOYEE || value === MOCK_TOKEN_DIRECTION || value === MOCK_TOKEN_SUPER ||
+  (typeof value === 'string' && value.startsWith(MOCK_TOKEN_USER_PREFIX))
 
+/** Un compte d'exemple devient l'utilisateur connecté, avec ses permissions lues dans son rôle (liste de l'équipe du navigateur). */
 function mockStaffUser(account: MockStaffAccount): AuthUser {
-  return { id: account.id, name: account.name, email: account.email, role: account.role, ...(account.salons ? { salons: account.salons } : {}) }
+  const stored = findMockUserByEmail(account.email)
+  const access = mockAccessOf(stored ?? { role: account.role, role_id: null, is_super_admin: account.superAdmin === true })
+
+  return {
+    id: stored?.id ?? account.id,
+    name: stored?.name ?? account.name,
+    email: account.email,
+    role: access.role,
+    ...(account.salons ? { salons: account.salons } : {}),
+    permissions: access.permissions,
+    role_name: access.role_name,
+    role_active: access.role_active,
+    is_super_admin: access.is_super_admin
+  }
 }
 
-function mockAccountFromToken(value: string | null | undefined): MockStaffAccount {
+/** Le compte d'exemple d'un jeton (null : le compte n'existe plus dans la liste, la session s'arrête). */
+function mockAccountFromToken(value: string | null | undefined): MockStaffAccount | null {
   if (value === MOCK_TOKEN_DIRECTION) return MOCK_STAFF_DIRECTION
+  if (value === MOCK_TOKEN_SUPER) return MOCK_STAFF_ACCOUNTS.find(account => account.superAdmin) ?? null
+  if (typeof value === 'string' && value.startsWith(MOCK_TOKEN_USER_PREFIX)) {
+    const stored = findMockUserById(Number(value.slice(MOCK_TOKEN_USER_PREFIX.length)))
+    return stored ? { id: stored.id, name: stored.name, email: stored.email, role: stored.role, superAdmin: stored.is_super_admin === true } : null
+  }
   return mockStaffByRole(value === MOCK_TOKEN_EMPLOYEE ? 'employee' : 'admin')
 }
 
 function mockTokenOf(account: MockStaffAccount): string {
   if (account.salons) return MOCK_TOKEN_DIRECTION
-  return account.role === 'employee' ? MOCK_TOKEN_EMPLOYEE : MOCK_TOKEN_ADMIN
+  if (account.superAdmin) return MOCK_TOKEN_SUPER
+  if (account.email === 'gerant@lemasculin.local') return MOCK_TOKEN_ADMIN
+  if (account.email === 'employee-a@lemasculin.local') return MOCK_TOKEN_EMPLOYEE
+  return `${MOCK_TOKEN_USER_PREFIX}${account.id}`
+}
+
+/** Compte de la liste de l'équipe du navigateur (un autre que les comptes d'essai) : s'ouvre avec le mot de passe d'exemple. */
+function findStoredMockStaff(email: string, password: string): MockStaffAccount | null {
+  if (password !== MOCK_STAFF_PASSWORD) return null
+  const stored = findMockUserByEmail(email)
+  return stored ? { id: stored.id, name: stored.name, email: stored.email, role: stored.role, superAdmin: stored.is_super_admin === true } : null
 }
 
 /** Même message pour un mot de passe faux et pour un compte qui n'a pas sa place sur cette page. */
@@ -72,6 +121,29 @@ export function useAuth() {
   const hasSeveralSalons = computed(() => isStaff.value && salons.value.length > 1)
   /** Vrai tant qu'un compte à plusieurs salons n'a pas choisi lequel ouvrir. */
   const needsSalonChoice = computed(() => hasSeveralSalons.value && !salons.value.some(salon => salon.slug === activeSalon.value))
+
+  /** Vrai = super administrateur (gère les rôles). */
+  const isSuperAdmin = computed(() => isStaff.value && user.value?.is_super_admin === true)
+  /** Vrai = le rôle de ce compte est désactivé : il n'accède plus à rien tant que le rôle n'est pas réactivé. */
+  const isSuspended = computed(() => isStaff.value && user.value?.role_active === false)
+
+  /**
+   * Ce compte a-t-il le droit d'ouvrir cette partie de l'administration ? Sert à masquer le menu et à protéger les pages.
+   * Ce n'est qu'un confort d'affichage : c'est le serveur qui refuse (403) ce qui n'est pas permis.
+   * Sans liste de permissions dans /auth/me, on retombe sur celles du niveau (gérant : tout sauf les rôles ; équipe : ce qu'elle avait déjà).
+   */
+  function can(key: PermissionKey | undefined): boolean {
+    if (!key) return true
+
+    const me = user.value
+    if (!isStaff.value || !me || me.role_active === false) return false
+    if (me.is_super_admin) return true
+    if (isSuperOnlyPermission(key)) return false
+
+    const level = me.role === 'admin' ? 'admin' : 'employee'
+    const granted = Array.isArray(me.permissions) ? cleanPermissions(me.permissions, level) : defaultPermissions(level)
+    return granted.includes(key)
+  }
 
   function persistSalon(slug: string | null) {
     activeSalon.value = slug
@@ -133,7 +205,9 @@ export function useAuth() {
     try {
       if (config.public.adminMock && isMockStaffToken(token.value)) {
         // Démonstration : la session d'exemple de l'équipe survit à un rechargement de la page (pas à la fermeture de l'onglet).
-        user.value = mockStaffUser(mockAccountFromToken(token.value))
+        const account = mockAccountFromToken(token.value)
+        if (!account) throw new Error('demo-session-ended')
+        user.value = mockStaffUser(account)
         return
       }
 
@@ -152,6 +226,32 @@ export function useAuth() {
     } catch {
       persistToken(null)
       user.value = null
+    }
+  }
+
+  /**
+   * Relit le rôle et les permissions du compte connecté (un rôle a pu être modifié ou désactivé depuis l'ouverture de la session).
+   * Une panne passagère ne déconnecte pas ; seul un refus du serveur (401) ferme la session.
+   */
+  async function refreshAccess() {
+    if (!token.value || !user.value || !isStaff.value) return
+
+    try {
+      if (config.public.adminMock && isMockStaffToken(token.value)) {
+        const account = mockAccountFromToken(token.value)
+        if (account) user.value = { ...mockStaffUser(account), ...(user.value.salons ? { salons: user.value.salons } : {}) }
+        return
+      }
+
+      if (config.public.adminMock && isDemoToken(token.value)) return
+
+      const fresh = await $fetch<AuthUser>(`${config.public.apiBaseUrl}/auth/me`, { headers: authHeaders() })
+      user.value = fresh.salons || !user.value.salons ? fresh : { ...fresh, salons: user.value.salons }
+    } catch (error: any) {
+      if ((error?.statusCode ?? error?.status) === 401) {
+        persistToken(null)
+        user.value = null
+      }
     }
   }
 
@@ -202,7 +302,9 @@ export function useAuth() {
 
     try {
       // Sans serveur : les comptes d'équipe d'exemple (voir app/utils/mockStaff.ts) ne s'ouvrent que par la page de l'équipe.
-      const mockStaff = audience === 'staff' && config.public.adminMock && identifier.kind === 'email' ? findMockStaff(identifier.value, password) : null
+      const mockStaff = audience === 'staff' && config.public.adminMock && identifier.kind === 'email'
+        ? findMockStaff(identifier.value, password) ?? findStoredMockStaff(identifier.value, password)
+        : null
       if (mockStaff) {
         startMockStaffAccount(mockStaff)
         return true
@@ -311,6 +413,10 @@ export function useAuth() {
     isAuthenticated,
     isClient,
     isStaff,
+    isSuperAdmin,
+    isSuspended,
+    can,
+    refreshAccess,
     activeSalon,
     salons,
     hasSeveralSalons,

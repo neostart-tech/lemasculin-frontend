@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { AdminApiError, useAdminApi } from '~/services/admin-api'
 import type { AdminUser, AdminUserInput, UserFormErrors, UserFormValues } from '~/types/admin'
-import { mapUserApiErrors, sameEmail, validateUserForm } from '~/utils/users'
+import { mapUserApiErrors, sameEmail, userRoleName, validateUserForm } from '~/utils/users'
 
 definePageMeta({ layout: 'admin' })
 useSeoMeta({ title: 'Modifier un compte' })
@@ -11,7 +11,8 @@ const router = useRouter()
 const { user } = useAuth()
 const { users } = useAdminApi()
 
-const isAdmin = computed(() => user.value?.role === 'admin')
+const { can } = useAuth()
+const isAdmin = computed(() => user.value?.role === 'admin' && can('users'))
 const flash = useState<string>('ad-flash', () => '')
 
 const id = computed(() => Number(route.params.id))
@@ -33,11 +34,11 @@ const isSelf = computed(() => {
 })
 
 function toForm(source: AdminUser): UserFormValues {
-  return { name: source.name, email: source.email, role: source.role, job_title: source.job_title, service_ids: [...source.service_ids], password: '' }
+  return { name: source.name, email: source.email, role: source.role, role_id: source.role_id ?? null, job_title: source.job_title, service_ids: [...source.service_ids], password: '' }
 }
 
 /** Ce qui a changé depuis l'ouverture de la page (seulement cela est envoyé). */
-const changes = computed(() => {
+const changes = computed<(keyof UserFormValues)[]>(() => {
   const current = account.value
   const value = form.value
   if (!current || !value) return []
@@ -45,7 +46,7 @@ const changes = computed(() => {
   const changed: (keyof UserFormValues)[] = []
   if (value.name.trim() !== current.name) changed.push('name')
   if (value.email.trim() !== current.email) changed.push('email')
-  if (value.role !== current.role) changed.push('role')
+  if (value.role_id !== (current.role_id ?? null)) changed.push('role_id')
   if (value.job_title.trim() !== current.job_title) changed.push('job_title')
   if ([...value.service_ids].sort().join(',') !== [...current.service_ids].sort().join(',')) changed.push('service_ids')
   if (value.password) changed.push('password')
@@ -82,7 +83,7 @@ async function load() {
 }
 
 // Une erreur disparaît dès que le champ est modifié.
-for (const key of ['name', 'email', 'role', 'job_title', 'service_ids', 'password'] as const) {
+for (const key of ['name', 'email', 'role', 'role_id', 'job_title', 'service_ids', 'password'] as const) {
   watch(() => form.value?.[key], () => {
     if (errors.value[key]) errors.value = { ...errors.value, [key]: undefined }
     if (!Object.values(errors.value).some(Boolean)) formError.value = ''
@@ -93,6 +94,7 @@ const FOCUS_ORDER: { key: keyof UserFormErrors; id: string }[] = [
   { key: 'name', id: 'u-name' },
   { key: 'email', id: 'u-email' },
   { key: 'role', id: 'u-role' },
+  { key: 'role_id', id: 'u-role' },
   { key: 'job_title', id: 'u-job' },
   { key: 'password', id: 'u-password' }
 ]
@@ -120,7 +122,10 @@ async function submit() {
   const patch: Partial<AdminUserInput> = {}
   if (changes.value.includes('name')) patch.name = value.name
   if (changes.value.includes('email')) patch.email = value.email
-  if (changes.value.includes('role')) patch.role = value.role
+  if (changes.value.includes('role_id')) {
+    patch.role_id = value.role_id
+    patch.role = value.role
+  }
   if (changes.value.includes('job_title')) patch.job_title = value.job_title
   if (changes.value.includes('service_ids')) patch.service_ids = value.service_ids
   if (changes.value.includes('password')) patch.password = value.password
@@ -234,7 +239,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
     <form v-else class="ad-new" novalidate :aria-busy="saving" @submit.prevent="submit">
       <p v-if="formError" class="ad-alert ad-alert-error" role="alert">{{ formError }}</p>
 
-      <AdminUserForm v-model="form" :errors="errors" :is-new="false" :is-self="isSelf" />
+      <AdminUserForm
+        v-model="form"
+        :errors="errors"
+        :is-new="false"
+        :is-self="isSelf"
+        :target-is-super-admin="account.is_super_admin === true"
+        :current-role-name="userRoleName(account)"
+      />
 
       <div class="ad-new-actions">
         <button type="submit" class="ad-btn ad-btn-primary" :disabled="saving || !dirty">
@@ -242,7 +254,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
         </button>
         <button v-if="dirty" type="button" class="ad-btn ad-btn-secondary" :disabled="saving" @click="cancelChanges">Annuler les changements</button>
         <NuxtLink v-else :to="adminPath('/utilisateurs')" class="ad-btn ad-btn-secondary">Retour</NuxtLink>
-        <button v-if="!isSelf" id="u-remove" type="button" class="ad-btn ad-btn-danger ad-push" :disabled="saving" @click="askRemove">
+        <button v-if="!isSelf && !account.is_super_admin" id="u-remove" type="button" class="ad-btn ad-btn-danger ad-push" :disabled="saving" @click="askRemove">
           <AdminIcon name="trash" :size="18" />
           Supprimer
         </button>

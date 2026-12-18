@@ -140,6 +140,14 @@ export type OrderApi = {
   pay(id: number, method: OnlinePaymentMethod): Promise<Order>
   /** POST /me/orders/{id}/cancel : seulement tant que rien n'est payé. */
   cancel(id: number): Promise<Order>
+  /**
+   * POST /me/payments/verify { token, order_id? } (PROPOSITION à valider avec le back).
+   * `token` = celui que l'agrégateur ajoute à l'adresse de retour. Le SERVEUR le vérifie auprès de l'agrégateur, compare le montant au total
+   * et rattache le paiement à une commande DU CLIENT connecté (404 sinon). Il renvoie la commande telle qu'elle est maintenant (payée, échouée
+   * ou toujours en attente) : le front ne marque jamais une commande « payée » de lui-même. `order_id` est donné quand l'adresse de retour
+   * est celle d'une commande ; sans lui, le serveur retrouve la commande d'après le jeton. 422 si le jeton est inconnu, périmé ou ne correspond pas.
+   */
+  verifyPayment(input: { token: string; order_id?: number }): Promise<Order>
 }
 
 function orderFrom(payload: unknown): Order {
@@ -182,6 +190,12 @@ export function useOrderApi(): OrderApi {
       },
       async cancel(id) {
         return orderFrom(await call<unknown>(`/me/orders/${id}/cancel`, { method: 'POST', body: {} }))
+      },
+      async verifyPayment(input) {
+        return orderFrom(await call<unknown>('/me/payments/verify', {
+          method: 'POST',
+          body: { token: input.token, ...(input.order_id ? { order_id: input.order_id } : {}) }
+        }))
       }
     }
   }
@@ -285,8 +299,27 @@ export function useOrderApi(): OrderApi {
       const updated: StoredOrder = { ...order, status: 'cancelled', payment_url: null }
       writeOrders(all.map(item => (item.id === id ? updated : item)))
       return publicOrder(updated)
+    },
+    async verifyPayment({ token, order_id: orderId }) {
+      await pause()
+      // Démonstration : le jeton de la page de paiement simulée a la forme « demo_<commande>_<résultat>_<hasard> ».
+      // Un jeton inventé à la main, ou d'une autre commande, est refusé comme le ferait le serveur.
+      const match = DEMO_PAYMENT_TOKEN.exec(token)
+      if (!match) throw new OrderApiError('Ce lien de paiement n’est pas valide ou a déjà servi.', 422)
+      const id = Number(match[1])
+      if (orderId !== undefined && orderId !== id) throw new OrderApiError('Ce lien de paiement ne correspond pas à cette commande.', 422)
+      return publicOrder(findMine(readOrders(), account().id, id))
     }
   }
+}
+
+/** Jeton de la page de paiement simulée : « demo_<id de commande>_<success|failure>_<hasard> ». */
+const DEMO_PAYMENT_TOKEN = /^demo_(\d+)_(?:success|failure)_[a-f0-9]{8}$/
+
+/** Fabrique le jeton que la « page de l'agrégateur » simulée ajoute à l'adresse de retour. */
+export function demoPaymentToken(orderId: number, outcome: 'success' | 'failure'): string {
+  const random = Array.from(crypto.getRandomValues(new Uint8Array(4)), byte => byte.toString(16).padStart(2, '0')).join('')
+  return `demo_${orderId}_${outcome}_${random}`
 }
 
 /* -------------------------------------------------------------------------- */

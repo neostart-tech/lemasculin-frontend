@@ -30,7 +30,7 @@ export default defineNuxtModule({
       }
 
       const direction = MOCK_STAFF_DIRECTION.email
-      const accounts = MOCK_STAFF_ACCOUNTS.map(account => `${account.email} (${account.role === 'admin' ? 'gérant' : 'employé'})`).join(' · ')
+      const accounts = MOCK_STAFF_ACCOUNTS.map(account => `${account.email} (${account.superAdmin ? 'super admin' : account.role === 'admin' ? 'gérant' : 'employé'})`).join(' · ')
 
       logger.success([
         'Mode démonstration actif (aucun serveur nécessaire).',

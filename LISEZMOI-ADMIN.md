@@ -23,13 +23,14 @@ Pour la changer : écrire une à quatre parties en minuscules dans `.env` (`NUXT
 (403 pour un compte sans droit) qui protègent l'administration. Ne jamais écrire cette adresse dans `robots.txt` ni dans un lien du site public ;
 ses pages envoient déjà `X-Robots-Tag: noindex, nofollow`. Les adresses de l'API (`/admin/...` appelées sur le serveur) ne changent pas.
 
-Sans serveur, trois comptes d'exemple marchent dans le formulaire normal (rien n'est écrit sur la page) :
+Sans serveur, quatre comptes d'exemple marchent dans le formulaire normal (rien n'est écrit sur la page) :
 
 | Rôle | Adresse e-mail | Mot de passe |
 |---|---|---|
 | Gérant | `gerant@lemasculin.local` | `Masculin12345` |
 | Employé | `employee-a@lemasculin.local` | `Masculin12345` |
 | Direction (gère Sab **et** Le Masculin) | `direction@lemasculin.local` | `Masculin12345` |
+| **Super admin** (rôles, tâches, services connectés) | `superadmin@lemasculin.local` | `Masculin12345` |
 
 Le compte « Direction » sert à voir **l'écran « Quel salon ouvrir ? »** (prototype de la connexion commune) : après la connexion, deux cartes (Sab et Le Masculin) ; un clic agrandit la carte et ouvre l'administration. Le gérant et l'employé n'ont qu'un salon : ils entrent directement. La carte « Sab » mène à l'adresse réglée dans `NUXT_PUBLIC_SAB_ADMIN_URL` (vide en démonstration : un court message l'explique). L'écran ne montre que les deux cartes (ni rôle, ni e-mail, ni lien de déconnexion : on se déconnecte depuis l'administration). Dans l'administration, le bouton « Changer de salon » (menu) revient aux cartes sans se reconnecter. Côté back, il faut que la connexion renvoie `user.salons = [{ slug, name, role }]` (voir `app/types/salon.ts`).
 
@@ -99,3 +100,34 @@ projet Claude « Sabesthetic » : `admin-*.md` (même système que Sab), et `mas
   Champs `job_title` et `service_ids` de `/admin/users`.
 - **Panier** : « Vérifier ma sélection » marche aussi sans serveur (le stock vient des produits de l'admin de démonstration) ; avec le vrai serveur, `GET /stock` comme avant.
 - **Lien vers l'autre site** : `NUXT_PUBLIC_SAB_SITE_URL` (adresse en https) ajoute « Découvrir Sab Esthétique » au pied de page. Vide = rien n'est affiché.
+
+## Rôles, super admin, tâches, SMS, token de paiement, adresses à l'inscription (v13)
+
+À faire côté front seulement : le back (Laravel) reste à brancher. Les routes ci-dessous sont des **propositions** ; le détail complet est dans le projet Claude
+(`roles-super-admin-taches.md` et `sms-reservation-token-paiement-adresses-inscription.md`).
+
+- **Super admin** (nouveau compte d'essai `superadmin@lemasculin.local`, mot de passe `Masculin12345`) : seul à voir les onglets **Équipe > Rôles** et **Équipe > Services connectés**. Il **crée des rôles** (niveau Gérance ou Équipe, puis cases à cocher :
+  quelles parties de l'administration le rôle peut ouvrir), les **active ou désactive** (un rôle désactivé = « Accès suspendu » pour ses comptes, rien n'est effacé),
+  **attribue un rôle** à un compte (page Comptes) et des **tâches** à une personne. Un gérant ordinaire ne choisit plus le rôle : elle crée des comptes d'équipe (rôle « Employé »).
+  Les rôles de départ (Gérant, Employé) ne se modifient ni ne se désactivent. Le menu et les pages suivent les permissions du rôle (page non permise : « Accès non autorisé ») ;
+  **le vrai contrôle est celui de l'API** (403 sur chaque route `/admin/*`). Le super admin n'est pas un rôle qu'on attribue : c'est un indicateur `is_super_admin` renvoyé par `GET /auth/me`.
+- **Tâches** (menu « Tâches », tous les comptes) : chacun voit **ses** tâches et change leur état (À faire, En cours, Terminée). Avec la permission « Gérer les tâches » :
+  créer, modifier, attribuer, supprimer, et voir « Toutes les tâches ». Carte « Mes tâches » sur le tableau de bord et ligne dans la cloche.
+- **SMS à la réservation** : la page de réservation dit qu'un SMS de confirmation part au numéro saisi ; après l'envoi, le message dépend de `sms_status` renvoyé par le serveur
+  (`queued | sent | failed | skipped`). La fiche d'un rendez-vous (admin) montre l'état du SMS et un bouton « Renvoyer le SMS ». **En démonstration aucun SMS n'est envoyé** (et le dit). L'envoi réel (sms.to) est fait par le back.
+- **Token de paiement** : au retour de l'agrégateur, l'adresse porte `?token=…`. Le front le lit, l'envoie au serveur (`POST /me/payments/verify`), le retire de l'adresse et **ne décide jamais** qu'une commande est payée.
+  Page de retour générique : `/paiement/retour?token=…`. Les clés d'agrégateur se saisissent dans **Équipe > Services connectés** (voir ci-dessous) : elles partent une seule fois au serveur, qui les garde, et ne sont jamais relues.
+- **Adresses à l'inscription** : jusqu'à 5 adresses de livraison facultatives, enregistrées juste après la création du compte (`POST /me/addresses`) ; à la commande, la cliente choisit parmi elles.
+- Clés du navigateur ajoutées en démonstration : `masc-admin-mock-roles`, `masc-admin-mock-tasks` (les comptes restent dans `masc-admin-mock-users`).
+
+## Services connectés : SMS, WhatsApp, paiement, e-mail (v14)
+
+À faire côté front seulement : le back reste à brancher. Les routes sont des **propositions** ; le détail complet est dans le projet Claude (`integrations-services-connectes.md`).
+
+- **Où** : **Équipe > Services connectés**, adresse `/…/administrateur/integrations`. **Réservé au super admin** (`superadmin@lemasculin.local`, mot de passe `Masculin12345`) : la permission `integrations` ne s'attribue à aucun rôle, et les autres comptes n'ont ni lien ni accès (« Accès non autorisé »). **Le vrai contrôle est celui de l'API** (403).
+- **À quoi ça sert** : brancher une API (SMS sms.to, WhatsApp, agrégateur de paiement, e-mail SMTP) **sans toucher au code** : on choisit la catégorie et le fournisseur, on saisit la clé, on choisit Production ou Test, puis on enregistre. La liste montre l'état (Actif / Inactif) et la dernière vérification (Connexion OK / Échec / Non testé).
+- **Les clés ne sont jamais relues** : le navigateur les envoie une seule fois au serveur, ne les garde pas, et la page n'affiche ensuite que `••••` et leurs 4 derniers caractères. À la modification, un champ de clé laissé vide **garde la clé actuelle**.
+- **Un seul service actif par catégorie** (un seul fournisseur de SMS à la fois) ; désactiver demande confirmation et dit ce qui s'arrête. Catégorie et fournisseur ne changent plus après la création.
+- **Tester la connexion** : le résultat vient du serveur. **En démonstration, le test dit honnêtement qu'il n'a rien envoyé** et ne change pas l'état. **Aucune clé n'est envoyée ni gardée en démonstration** (seuls les 4 derniers caractères le sont, clé `masc-admin-mock-integrations`).
+- **Côté back** : routes `GET / POST /admin/integrations`, `PATCH / DELETE /admin/integrations/{id}`, `POST /admin/integrations/test` ; clés **chiffrées au repos**, **jamais renvoyées ni écrites dans les journaux** ; le back doit **lire les clés dans la base** (et non plus dans `.env`) pour ces services.
+- **Non testé** : vrai back, vrai fournisseur (SMS, WhatsApp, agrégateur, SMTP), iPhone / Safari.

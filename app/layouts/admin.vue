@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import '~/assets/css/admin-themes.css'
 import '~/assets/css/admin.css'
-import { adminNav, adminShortcuts, pathMatches } from '~/data/adminNav'
+import { adminNav, adminShortcuts, itemVisible, pathMatches, permissionForPath, tabVisible } from '~/data/adminNav'
 import type { AdminNavChild, AdminNavItem } from '~/data/adminNav'
 import type { StaffRole } from '~/types/admin'
 
 const route = useRoute()
-const { user, logout, hasSeveralSalons, clearSalon } = useAuth()
+const { user, logout, hasSeveralSalons, clearSalon, can, isSuspended, isSuperAdmin, refreshAccess } = useAuth()
 const { theme, init: initTheme, setTheme, toggle: toggleTheme } = useAdminTheme()
 
 if (import.meta.client) {
@@ -36,13 +36,21 @@ const sheetEl = ref<HTMLElement | null>(null)
 const plusButton = ref<HTMLButtonElement | null>(null)
 
 const role = computed<StaffRole>(() => (user.value?.role === 'admin' ? 'admin' : 'employee'))
-const roleLabel = computed(() => (role.value === 'admin' ? 'Gérant' : 'Équipe'))
+// Super admin ou nom du rôle attribué ; sans nom (serveur qui ne le donne pas encore), le niveau.
+const roleLabel = computed(() => {
+  if (isSuperAdmin.value) return 'Super admin'
+  return user.value?.role_name?.trim() || (role.value === 'admin' ? 'Gérant' : 'Équipe')
+})
 const displayName = computed(() => user.value?.name?.trim() || 'Compte')
 const initial = computed(() => displayName.value.charAt(0).toUpperCase())
 const logoSrc = computed(() => (theme.value === 'dark' ? '/brand/logo-masculin-clair.png' : '/brand/logo-masculin.png'))
 
-const visibleNav = computed(() => adminNav.filter(item => item.roles.includes(role.value)))
-const shortcuts = computed(() => adminShortcuts.filter(item => item.roles.includes(role.value)))
+// Le menu ne montre que ce que le niveau du compte ET son rôle permettent (le serveur refuse le reste).
+const visibleNav = computed(() => (isSuspended.value ? [] : adminNav.filter(item => itemVisible(item, role.value, can))))
+const shortcuts = computed(() => (isSuspended.value ? [] : adminShortcuts.filter(item => item.roles.includes(role.value) && can(item.permission))))
+
+// Page ouverte sans la permission (adresse tapée à la main, lien d'un ancien signet) : on dit pourquoi, sans charger la page.
+const blockedPage = computed(() => !isSuspended.value && !can(permissionForPath(route.path)))
 
 const groups = computed(() => {
   const result: { name: string; items: AdminNavItem[] }[] = []
@@ -69,7 +77,7 @@ function childrenOf(item: AdminNavItem): AdminNavChild[] {
 
 /** Page d'arrivée de l'entrée pour ce rôle (le premier onglet autorisé). */
 function landing(item: AdminNavItem) {
-  return (item.tabs ?? []).find(tab => tab.roles.includes(role.value))?.to ?? item.to
+  return (item.tabs ?? []).find(tab => tabVisible(tab, role.value, can))?.to ?? item.to
 }
 
 function isActive(item: AdminNavItem) {
@@ -177,14 +185,21 @@ watch(() => route.fullPath, () => {
   flyout.value = null
 })
 
+// Le rôle a pu être modifié ou désactivé depuis l'ouverture de la session : on le relit au retour sur l'onglet.
+function onFocus() {
+  void refreshAccess()
+}
+
 onMounted(() => {
   window.addEventListener('keydown', onKeydown)
   window.addEventListener('resize', onResize)
+  window.addEventListener('focus', onFocus)
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown)
   window.removeEventListener('resize', onResize)
+  window.removeEventListener('focus', onFocus)
   clearTimeout(hideTimer)
 })
 
@@ -355,8 +370,22 @@ useHead(() => ({
       </header>
 
       <main id="ad-content" class="ad-content" tabindex="-1">
-        <AdminSectionTabs />
-        <slot />
+        <div v-if="isSuspended" class="ad-card ad-empty" role="alert">
+          <h2>Accès suspendu</h2>
+          <p>Votre rôle{{ user?.role_name ? ` « ${user.role_name} »` : '' }} est désactivé pour le moment. Vos données sont intactes : demandez au super administrateur de le réactiver.</p>
+          <button type="button" class="ad-btn ad-btn-secondary" @click="disconnect">Se déconnecter</button>
+        </div>
+
+        <div v-else-if="blockedPage" class="ad-card ad-empty" role="alert">
+          <h2>Accès non autorisé</h2>
+          <p>Votre rôle{{ user?.role_name ? ` « ${user.role_name} »` : '' }} ne donne pas accès à cette page. Si c’est une erreur, demandez au super administrateur.</p>
+          <NuxtLink :to="adminPath()" class="ad-btn ad-btn-secondary">Retour au tableau de bord</NuxtLink>
+        </div>
+
+        <template v-else>
+          <AdminSectionTabs />
+          <slot />
+        </template>
       </main>
     </div>
 
